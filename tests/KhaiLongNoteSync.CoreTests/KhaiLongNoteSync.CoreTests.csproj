@@ -87,6 +87,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\EditorLogic.cs">
+      <Link>Core\EditorLogic.cs</Link>
+    </Compile>
     <Compile Include="..\..\src\KhaiLongNoteSync\Core\Envelope.cs">
       <Link>Core\Envelope.cs</Link>
     </Compile>
@@ -137,6 +140,7 @@
 
   <ItemGroup>
     <Compile Include="DriveTests.cs" />
+    <Compile Include="EditorLogicTests.cs" />
     <Compile Include="EnvelopeAndLocalTests.cs" />
     <Compile Include="FakeGoogle.cs" />
     <Compile Include="GoogleAuthTests.cs" />

@@ -487,6 +487,28 @@ namespace KhaiLongNoteSync.Core
             if (state.SyncState == Codes.StatePendingPush || state.SyncState == Codes.StateBlocked)
                 state.SyncState = Codes.StateSynced;
             state.BlockedReason = null;
+            NoteLastEditor(state, header);
+        }
+
+        /// <summary>
+        /// Remember whose version this machine is now holding, for the panel
+        /// and for nothing else. Every path that moves a note to a known
+        /// revision goes through here with that revision's header - a header
+        /// this machine just wrote names this machine and this moment, so
+        /// local pushes need no separate bookkeeping, and a queued revision
+        /// pushed days later still reports when it was written rather than
+        /// when the network came back. A header that names nobody clears the
+        /// fields: the previous editor is not the answer to "who wrote this
+        /// version", and a stale name in the panel is worse than an honest
+        /// "not known".
+        /// </summary>
+        private static void NoteLastEditor(NoteState state, RevisionHeader header)
+        {
+            state.LastMachineName = !string.IsNullOrEmpty(header.ModifiedByName)
+                ? header.ModifiedByName
+                : string.IsNullOrEmpty(header.ModifiedByMachine) ? null : header.ModifiedByMachine;
+            state.LastModifiedAtUtc = string.IsNullOrEmpty(header.ModifiedAtUtc)
+                ? null : header.ModifiedAtUtc;
         }
 
         // ------------------------------------------------------------------
@@ -532,6 +554,11 @@ namespace KhaiLongNoteSync.Core
                     if (codes.Count == 0) codes = state.WarningCodes;
                     state.SyncState = Codes.StateBlocked;
                     state.BlockedReason = string.Join(",", codes.ToArray());
+                    // No header exists for a blocked revision, but the edit
+                    // still happened on this machine.
+                    state.LastMachineName = string.IsNullOrEmpty(_options.MachineName)
+                        ? _options.MachineId : _options.MachineName;
+                    state.LastModifiedAtUtc = CoreUtil.ToUtcString(_options.UtcNow());
                     _local.SaveState(state);
                     if (run != null)
                     {
@@ -547,6 +574,10 @@ namespace KhaiLongNoteSync.Core
             header.LineEnding = LocalStore.DetectLineEnding(content);
             _local.Enqueue(state.NoteId, Envelope.Encode(header, content));
             state.SyncState = Codes.StatePendingPush;
+            // Queued counts. The edit happened here whether or not the store
+            // has heard about it yet, and a panel that says otherwise while
+            // the machine is offline is simply wrong.
+            NoteLastEditor(state, header);
             _local.SaveState(state);
             return null;
         }
@@ -556,6 +587,7 @@ namespace KhaiLongNoteSync.Core
             RevisionHeader header = NewHeader(state, Codes.KindDelete, parents, revisionId);
             _local.Enqueue(state.NoteId, Envelope.Encode(header, new byte[0]));
             state.SyncState = Codes.StatePendingPush;
+            NoteLastEditor(state, header);
             _local.SaveState(state);
         }
 
@@ -921,7 +953,14 @@ namespace KhaiLongNoteSync.Core
             }
             if (allSame && heads[0].Kind == Codes.KindDelete && local != LocalChange.Changed)
             {
-                ApplyRemoteDelete(run, state, heads[0]);
+                // A deferred deletion stops here. Merging the tombstones now
+                // would push a revision claiming every head and mark the note
+                // deleted on this machine while the file is still open in a
+                // tab, and the envelope waiting in pending/ would no longer
+                // be the head it was downloaded as. The merge simply happens
+                // on a later run, once the deletion has really been applied;
+                // converged tombstones are patient.
+                if (!ApplyRemoteDelete(run, state, heads[0])) return;
                 PrepareDeleteRevision(state, IdsOf(heads), null);
                 if (FinishPush(run, state, "converged-tombstones-merged"))
                 {
@@ -1042,6 +1081,11 @@ namespace KhaiLongNoteSync.Core
             };
             state.SetBase(header.RevisionId, header.ContentHash, header.Kind, header.Title,
                 header.ParentRevisionIds);
+            // Covers a note arriving for the first time and the head a fresh
+            // machine picks out of a conflict it was not present for. In a
+            // conflict the name belongs to the version in the file, which is
+            // the only version the panel can honestly describe.
+            NoteLastEditor(state, header);
             return state;
         }
 
@@ -1094,6 +1138,7 @@ namespace KhaiLongNoteSync.Core
             state.SetBase(downloaded.Header.RevisionId, downloaded.Header.ContentHash,
                 downloaded.Header.Kind, downloaded.Header.Title, downloaded.Header.ParentRevisionIds);
             state.ConflictRevisionIds = new List<string>();
+            NoteLastEditor(state, downloaded.Header);
         }
 
         private void RenameLocalFile(NoteState state)
@@ -1109,9 +1154,46 @@ namespace KhaiLongNoteSync.Core
             state.LocalFile = wanted;
         }
 
-        private void ApplyRemoteDelete(Run run, NoteState state, RemoteRevisionIndex head)
+        /// <summary>
+        /// Apply a tombstone, or leave it waiting. True only when the deletion
+        /// really happened here, because the caller that merges converged
+        /// tombstones must not go on to push a merge revision and mark the
+        /// note deleted while its file is still open in a tab.
+        ///
+        /// A deletion defers for the same reason content does, and the reason
+        /// is sharper here: moving the file to the trash behind an open tab
+        /// leaves the editor holding a buffer whose file has vanished, and
+        /// its next autosave or close can recreate the note the other machine
+        /// just deleted, or ask the user a question nobody can answer well.
+        /// So the tombstone envelope waits in pending/ exactly as remote
+        /// content waits, and ApplyPending does the moving when the editor
+        /// says the tab is in front of the user.
+        /// </summary>
+        private bool ApplyRemoteDelete(Run run, NoteState state, RemoteRevisionIndex head)
         {
             string path = _local.NotePath(state);
+            if (_options.ShouldDeferApply != null && _options.ShouldDeferApply(state.NoteId) &&
+                File.Exists(path))
+            {
+                // The envelope, not just the index row: applying it later
+                // needs the header, and a tombstone that turns out to be
+                // damaged should become a review item now, while the run can
+                // still report it, rather than a surprise at tab activation.
+                Downloaded downloaded = TryDownload(run, head);
+                if (downloaded == null)
+                {
+                    state.SyncState = Codes.StateReview;
+                    _local.SaveState(state);
+                    run.Report.Add(state.NoteId, "review", "download-unreadable");
+                    return false;
+                }
+                LocalStore.WriteAtomic(_local.PendingPath(state.NoteId), downloaded.EnvelopeBytes);
+                state.SyncState = Codes.StatePendingApply;
+                _local.SaveState(state);
+                run.Report.Add(state.NoteId, "pending-apply", "deleted-on-other-machine");
+                return false;
+            }
+
             if (File.Exists(path))
             {
                 _local.SnapshotHistory(state.NoteId, File.ReadAllBytes(path), "deleted-on-other-machine");
@@ -1119,14 +1201,29 @@ namespace KhaiLongNoteSync.Core
                 if (File.Exists(trash)) File.Delete(trash);
                 File.Move(path, trash);
             }
+            // Anything still waiting in pending/ is this tombstone or a
+            // revision behind it - the tab closed before it was activated,
+            // say. The deletion has now happened, so the waiting copy has
+            // nothing left to do and must not resurface later.
+            string pending = _local.PendingPath(state.NoteId);
+            if (File.Exists(pending)) File.Delete(pending);
             state.DeletedLocally = true;
             state.InTrash = true;
             state.SetBase(head.RevisionId, head.ContentHash, head.Kind, state.Title, head.ParentRevisionIds);
+            // This path never downloaded the envelope, and the index carries
+            // when the tombstone was written but not where. Downloading one
+            // file per deletion to fill in a panel label is not worth a new
+            // failure mode in the deletion path, so the machine stays unknown
+            // rather than keeping the name of whoever edited the note before
+            // somebody else deleted it.
+            state.LastMachineName = null;
+            state.LastModifiedAtUtc = string.IsNullOrEmpty(head.ModifiedAtUtc) ? null : head.ModifiedAtUtc;
             state.SyncState = Codes.StateDeleted;
             state.LastSyncedAtUtc = CoreUtil.ToUtcString(_options.UtcNow());
             _local.SaveState(state);
             run.Report.DeletedApplied++;
             run.Report.Add(state.NoteId, "deleted", "deleted-on-other-machine");
+            return true;
         }
 
         private void MarkConflict(Run run, NoteState state, List<RemoteRevisionIndex> heads, string reason)
@@ -1225,7 +1322,12 @@ namespace KhaiLongNoteSync.Core
             _local.SaveState(state);
         }
 
-        /// <summary>Apply remote content that waited for a tab to be activated.</summary>
+        /// <summary>
+        /// Apply what waited for a tab to be activated, content or tombstone.
+        /// The editor calls this with the tab in front of the user, which is
+        /// the one moment a note can change or leave without it looking like
+        /// the program lost something.
+        /// </summary>
         public string ApplyPending(string noteId)
         {
             NoteState state = Require(noteId);
@@ -1236,6 +1338,44 @@ namespace KhaiLongNoteSync.Core
             // conflict to surface, not an overwrite to finish.
             byte[] content;
             LocalChange local = ClassifyLocal(state, out content);
+
+            if (decoded.Header.Kind == Codes.KindDelete)
+            {
+                // Any local change at all stops a waiting deletion, emptying
+                // the file included - its hash matches a tombstone's empty
+                // content, and that coincidence must not be read as consent.
+                // A file that vanished without a recorded deletion stops it
+                // too: there is nothing to snapshot or move to the trash, and
+                // the next run already knows how to ask about a missing file.
+                // Either way the envelope stays in pending/ and the next run
+                // turns the pair into the edit-against-delete conflict it is.
+                if (local == LocalChange.Changed || local == LocalChange.Missing)
+                    return "local-changed-meanwhile";
+
+                string path = _local.NotePath(state);
+                if (File.Exists(path))
+                {
+                    _local.SnapshotHistory(noteId, File.ReadAllBytes(path), "deleted-on-other-machine");
+                    string trash = _local.TrashPath(state);
+                    if (File.Exists(trash)) File.Delete(trash);
+                    File.Move(path, trash);
+                }
+                // The file may already be in the trash because the user
+                // deleted the note here as well. Both machines agree, so the
+                // base simply moves to the tombstone that arrived.
+                state.DeletedLocally = true;
+                state.InTrash = true;
+                state.SetBase(decoded.Header.RevisionId, decoded.Header.ContentHash,
+                    decoded.Header.Kind, state.Title, decoded.Header.ParentRevisionIds);
+                state.ConflictRevisionIds = new List<string>();
+                NoteLastEditor(state, decoded.Header);
+                File.Delete(pending);
+                state.SyncState = Codes.StateDeleted;
+                state.LastSyncedAtUtc = CoreUtil.ToUtcString(_options.UtcNow());
+                _local.SaveState(state);
+                return "ok";
+            }
+
             if (local == LocalChange.Changed && CoreUtil.ContentHash(content) != decoded.Header.ContentHash)
                 return "local-changed-meanwhile";
             ApplyContent(state, new Downloaded
@@ -1305,6 +1445,9 @@ namespace KhaiLongNoteSync.Core
                 }
                 state.DeletedLocally = true;
                 state.InTrash = true;
+                // The tombstone's own machine, unless several heads mean this
+                // machine writes the settling revision, which stamps itself.
+                NoteLastEditor(state, header);
                 if (singleHead)
                 {
                     state.SetBase(header.RevisionId, header.ContentHash, header.Kind, state.Title,

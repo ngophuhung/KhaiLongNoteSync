@@ -13,14 +13,10 @@ namespace KhaiLongNoteSync.Ui
     /// The Google menu: sign in, see where things stand, look inside the hidden
     /// folder without touching it, paste your own application ID, sign out.
     ///
-    /// Tab syncing is deliberately not connected here yet. The core and this
-    /// layer are both tested, but the editor side — which tabs are notes, when
-    /// a file may be written behind a background tab — is its own piece of
-    /// work with its own ways to lose somebody's text, and bolting a half
-    /// version of it onto a sign-in command would make both harder to trust.
-    /// What this menu does give is the milestone that has to come first: a real
-    /// account, a real consent screen, a real hidden folder listed and counted,
-    /// with nothing uploaded.
+    /// Tab syncing lives in Editor/TabSyncController, which borrows the
+    /// session and the Drive store from here so the process holds one of
+    /// each. The diagnostic still lists and counts the hidden folder with
+    /// nothing uploaded, which is the command to run on a new machine first.
     ///
     /// Every command says how it went. A write that reloads in silence leaves
     /// the user guessing, and a sign-in is exactly the place where guessing
@@ -42,7 +38,7 @@ namespace KhaiLongNoteSync.Ui
             get { return _transport ?? (_transport = new HttpClientTransport()); }
         }
 
-        private sealed class Context
+        internal sealed class Context
         {
             public GoogleSettingsStore Settings;
             public ClientResolution Client;
@@ -51,7 +47,7 @@ namespace KhaiLongNoteSync.Ui
             public DriveAppDataStore Drive;
         }
 
-        private static Context Build()
+        internal static Context Build()
         {
             var settings = new GoogleSettingsStore(_pluginDir, new DpapiSecretProtector());
             var retry = new RetryPolicy();
@@ -103,6 +99,7 @@ namespace KhaiLongNoteSync.Ui
             // is something people attach to bug reports.
             SpikeLog.Write("google_sign_in", "result", "signed_in",
                 "client_source", context.Client.Credentials.Source);
+            Editor.TabSyncController.OnAccountChanged();
             MessageBox.Show(GoogleStrings.SignedInAs(info.Email ?? context.Session.Email),
                 GoogleStrings.Caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return true;
@@ -114,6 +111,20 @@ namespace KhaiLongNoteSync.Ui
             // without the user's password manager, their security key or their
             // reason to trust the page.
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
+
+        /// <summary>Sign in from the panel or the sync menu, same path as the menu command.</summary>
+        internal static bool SignInInteractive()
+        {
+            bool ok = false;
+            Guard("google_sign_in", delegate
+            {
+                Context context = Build();
+                if (!RequireClient(context)) return;
+                if (context.Session.IsSignedIn) { ok = true; return; }
+                ok = SignIn(context);
+            });
+            return ok;
         }
 
         public static void CommandStatus()
@@ -140,7 +151,7 @@ namespace KhaiLongNoteSync.Ui
                 if (context.Session.RejectedCode != null) lines.Add(GoogleStrings.StatusRejected);
                 lines.Add(context.Settings.LoadChanges() != null
                     ? GoogleStrings.StatusChangesKnown : GoogleStrings.StatusChangesUnknown);
-                lines.Add(GoogleStrings.StatusSyncNotWired);
+                lines.Add(SyncStrings.DescribeRunStatus(Editor.TabSyncController.LastRunStatus, Editor.TabSyncController.LastErrorCode));
                 MessageBox.Show(string.Join("\n\n", lines.ToArray()), GoogleStrings.Caption,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             });
@@ -250,6 +261,7 @@ namespace KhaiLongNoteSync.Ui
                     // with nothing to explain itself.
                     context.Settings.ClearSession();
                     SpikeLog.Write("google_client_id", "result", "user_id_saved");
+                    Editor.TabSyncController.OnAccountChanged();
                     MessageBox.Show(GoogleStrings.ClientSaved, GoogleStrings.Caption,
                         MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
@@ -258,6 +270,7 @@ namespace KhaiLongNoteSync.Ui
                     context.Settings.ClearUserClient();
                     context.Settings.ClearSession();
                     SpikeLog.Write("google_client_id", "result", "user_id_removed");
+                    Editor.TabSyncController.OnAccountChanged();
                     MessageBox.Show(GoogleStrings.ClientRemoved(context.Settings.HasEmbeddedClient),
                         GoogleStrings.Caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
@@ -291,6 +304,7 @@ namespace KhaiLongNoteSync.Ui
                 {
                     context.Session.SignOut(false);
                 }
+                Editor.TabSyncController.OnAccountChanged();
                 SpikeLog.Write("google_sign_out", "revoked", revoke.Value,
                     "problem", problem ?? "none");
                 MessageBox.Show(
@@ -318,7 +332,7 @@ namespace KhaiLongNoteSync.Ui
         /// else is a bug, and it says so rather than dressing up as a network
         /// problem.
         /// </summary>
-        private static void Report(string where, Exception error)
+        internal static void Report(string where, Exception error)
         {
             var remote = error as RemoteStoreException;
             if (remote != null)

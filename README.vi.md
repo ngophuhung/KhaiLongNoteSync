@@ -2,28 +2,27 @@
 
 *English: [README.md](README.md)*
 
-> **Trạng thái: lõi đồng bộ và lớp Google đã có. Chưa có gì được đồng bộ cả.**
+> **Trạng thái: đồng bộ tab đã nối xong, và nó chưa gặp tài khoản Google thật lần nào.**
 >
-> Hai trong ba phần khó đã dựng xong và đã có test. Lõi đồng bộ quyết định hai
-> máy nợ nhau những gì — phép so ba bên, xung đột giữ cả hai bản, dấu xóa,
-> hàng đợi khi mất mạng, chốt chặn bí mật, và việc từ chối hiểu một vùng ẩn
-> trống thành "đã xóa hết". Lớp Google đăng nhập qua trình duyệt hệ thống của
-> bạn và nói chuyện với vùng ẩn của ứng dụng trong Drive. Phần chưa nối là
-> phía trình soạn thảo: chưa tab nào được đọc, tải lên hay sửa, nên nếu bạn
-> cài bản này với hy vọng ghi chú sẽ đi theo mình sang máy khác thì ghi chú sẽ
-> không đi đâu cả. Mình thà nói thẳng điều đó ngay ở đầu còn hơn để bạn tự
-> phát hiện theo cách khó chịu nhất.
+> Cả ba phần giờ đều có mặt. Lõi đồng bộ quyết định hai máy nợ nhau những gì,
+> lớp Google đăng nhập qua trình duyệt hệ thống của bạn và nói chuyện với vùng
+> ẩn của ứng dụng trong Drive, còn phía trình soạn thảo biến tab ghi chú mới
+> thành file cục bộ, nhận nuôi tab cũ chưa lưu qua một hộp thoại bạn kiểm
+> soát, tự lưu, hỏi luồng thay đổi, và áp nội dung từ máy khác mà không cướp
+> con trỏ của bạn. Một panel trạng thái hiện mọi ghi chú, mọi xung đột và mọi
+> thứ cần một con người nhìn qua.
 >
-> Hôm nay bạn làm được việc này: đăng nhập, rồi chạy "Kiểm tra vùng ẩn trên
-> Drive". Lệnh đó liệt kê vùng ẩn và đếm xem trong đó có gì, mà không tải lên,
-> không sửa, không xóa bất cứ thứ gì. Đó là mốc phải tới trước, và trên máy cơ
-> quan nó cũng là phép thử thật xem proxy có cho Google qua không. Spike ghi
-> nhật ký metadata vẫn còn trong menu, vì phần việc phía trình soạn thảo phụ
-> thuộc vào vài hành vi của Notepad++ mà tài liệu chính thức không chốt rõ.
+> Đây là phần quan trọng trước khi bạn tin nó với bất cứ thứ gì: chưa phần nào
+> trong số này chạy với tài khoản thật trên hai máy thật. Logic có thể làm mất
+> ghi chú được phủ bởi 142 test tự động, và plugin build sạch trong CI, nhưng
+> panel chưa từng dock vào một Notepad++ đang sống, còn lần đăng nhập thật đầu
+> tiên vẫn có thể dạy mình điều gì đó. Hãy thử bằng một ghi chú vô hại trước.
+> Đừng nhận nuôi cả một màn hình tab nháp cũ ngay ở vòng đầu.
 >
-> Một điều cần nói ngay ở đây chứ không giấu dưới chú thích: lớp Google được
-> test kỹ với một Google giả lập, nhưng nó chưa đi qua tài khoản thật lần nào.
-> Lần đăng nhập thật đầu tiên vẫn có thể dạy mình điều gì đó.
+> Hai tính chất an toàn đáng biết trước. Chưa đăng nhập thì plugin không đụng
+> vào tab nào cả. Và tab đã mở sẵn lúc Notepad++ khởi động không bao giờ được
+> nhận nuôi âm thầm, dù bạn sửa chúng nhiều tới đâu — chúng chờ hộp thoại
+> nhận nuôi, vì tab nháp cũ chính là nơi những thứ nhạy cảm thường nằm.
 
 ## Vì sao plugin này tồn tại
 
@@ -56,7 +55,7 @@ hứa ngày phát hành.
   điều bạn tự kiểm chứng được ngay trên màn hình đồng ý của Google, chứ không
   phải điều bạn phải tin lời mình. Mặt trái cũng có thật: ghi chú ẩn không
   hiện trong Drive trên web hay trên điện thoại, nên thiết kế gồm bản cục bộ
-  đầy đủ trên từng máy, lệnh xuất toàn bộ, và sao lưu định kỳ. Ẩn cũng không
+  đầy đủ trên từng máy, lệnh xuất toàn bộ. Sao lưu định kỳ vẫn nằm trong danh sách việc, chưa có trong bản dựng. Ẩn cũng không
   có nghĩa là mã hóa; mã hóa bản trên đám mây thuộc giai đoạn sau, và thiết kế
   nói thẳng điều đó.
 - **Xung đột thì giữ cả hai bản.** Mỗi phiên bản của một ghi chú được lưu thành
@@ -137,9 +136,11 @@ Hai điều liên quan đáng nói rõ:
   tận mắt xem nó đã thật sự không còn ở đó chưa. Bạn không cần billing cho bất
   cứ việc gì trong chuyện này.
 
-## Bản spike, nếu bạn muốn thử
+## Nhật ký chẩn đoán
 
-Bản hiện tại ghi nhật ký metadata để trả lời ba câu hỏi:
+Thiết kế đồng bộ dựa trên ba hành vi của Notepad++ mà tài liệu chính thức
+không chốt rõ, và một bản spike ghi nhật ký trên máy thật đã trả lời tử tế câu
+đầu tiên:
 
 1. Khi Notepad++ khôi phục một phiên có tab chưa lưu, các thông báo lúc khởi
    động đến theo thứ tự nào?
@@ -148,11 +149,11 @@ Bản hiện tại ghi nhật ký metadata để trả lời ba câu hỏi:
 3. Notepad++ thật sự ghi `session.xml` và thư mục backup khi nào — liên tục
    trong lúc chạy, hay chỉ lúc thoát?
 
-Menu Plugins có các lệnh đánh dấu một mốc test vào nhật ký, chụp trạng thái
-tab và phiên hiện tại, bật/tắt ghi nhật ký, tạo một tab thử trống đặt UTF-8,
-tạo và lưu một file thử của chính spike, mở thư mục nhật ký, và xuất một bản
-nhật ký đã che đường dẫn file. Các lệnh về file thử chỉ chạm vào file do chính
-spike tạo ra.
+Nhật ký ở lại sau khi các lệnh thử của spike rời khỏi menu, vì một nhật ký
+xuất ra được là cách lỗi thật tiếp theo được hiểu đúng. Menu vẫn có đánh dấu
+mốc, chụp trạng thái tab và phiên hiện tại, bật/tắt ghi nhật ký, thư mục nhật
+ký, và xuất một bản đã che đường dẫn. Nó ghi metadata và kết quả đồng bộ,
+không bao giờ ghi nội dung ghi chú.
 
 **Ngôn ngữ giao diện.** Mặc định plugin theo Notepad++: Notepad++ tiếng Việt thì
 plugin tiếng Việt, mọi trường hợp còn lại là tiếng Anh, kể cả bản Notepad++ cũ

@@ -30,6 +30,15 @@ browser's part itself. On a machine that intercepts outbound TCP, that test
 says so and steps aside; on Windows CI it runs for real, alongside the DPAPI
 test, which needs an actual Windows user.
 
+The editor's pure decisions live here too, in `Core/EditorLogic.cs`, because
+they are the ones that can pair a draft with the wrong backup file: which
+paths count as untitled, the smallest edit that turns one version into
+another without cutting a Vietnamese character in half, a session file with
+missing attributes, and adoption candidates where the same tab name appears
+twice. A name is never an identity in any of it. Deferred deletions are here
+as well — a tombstone that arrives while a tab is open waits, and typing
+while it waits makes it a conflict rather than a deletion.
+
 None of this is a substitute for a real account. The layer hasn't been through
 one yet, and the first real sign-in may still teach us something.
 

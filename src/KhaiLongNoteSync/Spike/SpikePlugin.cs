@@ -29,6 +29,7 @@ namespace KhaiLongNoteSync.Spike
         private static string _testFilePath;
         private static int _markerCount;
         private static bool _readySeen;
+        private static DateTime _lastModifiedLog = DateTime.MinValue;
         private static LanguagePreference _languagePreference = LanguagePreference.Automatic;
 
         public static LanguagePreference CurrentLanguagePreference { get { return _languagePreference; } }
@@ -58,6 +59,7 @@ namespace KhaiLongNoteSync.Spike
                 // root is two levels up. Derived, not assumed: the log records
                 // the result and whether anything is actually there.
                 _configRoot = fellBack ? null : TwoLevelsUp(_pluginsConfigDir);
+                Editor.TabSyncController.Init(_pluginDir, _configRoot);
 
                 ResolveLanguage("setInfo");
                 SpikeLog.Write("spike_start",
@@ -274,6 +276,7 @@ namespace KhaiLongNoteSync.Spike
         {
             try
             {
+                Editor.TabSyncController.CleanUp();
                 SpikeLog.Write("spike_cleanup",
                     "ready_seen", _readySeen,
                     "seconds_since_start", Math.Round((DateTime.Now - StartedAt).TotalSeconds, 3));
@@ -533,7 +536,14 @@ namespace KhaiLongNoteSync.Spike
 
                 if (code == (uint)SciMsg.SCN_MODIFIED)
                 {
-                    LogScnModified(notification);
+                    // Once a second at most. The spike needed every event;
+                    // a plugin people type in all day needs the shape of the
+                    // day, not the position of every keystroke in it.
+                    if ((DateTime.Now - _lastModifiedLog).TotalSeconds >= 1)
+                    {
+                        _lastModifiedLog = DateTime.Now;
+                        LogScnModified(notification);
+                    }
                 }
                 else if (code == (uint)SciMsg.SCN_SAVEPOINTREACHED ||
                          code == (uint)SciMsg.SCN_SAVEPOINTLEFT)

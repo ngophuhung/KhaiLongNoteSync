@@ -377,6 +377,18 @@ namespace KhaiLongNoteSync.Core
         public string Language = "txt";
         public string CreatedByMachine;
         public string CreatedAtUtc;
+        /// <summary>
+        /// The machine behind the version this one is holding, by the name
+        /// its owner gave it, and when that version was written. Display
+        /// only, like every other time here: the panel says "last edited on
+        /// the office machine" from these, and nothing compares them.
+        /// Null means genuinely not known - a state file written before
+        /// these fields existed, or a tombstone applied from the index
+        /// without its envelope - and the interface says so rather than
+        /// being handed a plausible guess.
+        /// </summary>
+        public string LastMachineName;
+        public string LastModifiedAtUtc;
         /// <summary>Remote heads this note is in conflict with, while it is.</summary>
         public List<string> ConflictRevisionIds = new List<string>();
         public string ReviewReason;
@@ -408,6 +420,8 @@ namespace KhaiLongNoteSync.Core
                 { "language", Language },
                 { "createdByMachine", CreatedByMachine },
                 { "createdAtUtc", CreatedAtUtc },
+                { "lastMachineName", LastMachineName },
+                { "lastModifiedAtUtc", LastModifiedAtUtc },
                 { "conflictRevisionIds", Json.ToObjectList(ConflictRevisionIds) },
                 { "reviewReason", ReviewReason },
                 { "warningCodes", Json.ToObjectList(WarningCodes) },
@@ -440,6 +454,11 @@ namespace KhaiLongNoteSync.Core
                 Language = Json.GetString(obj, "language") ?? "txt",
                 CreatedByMachine = Json.GetString(obj, "createdByMachine"),
                 CreatedAtUtc = Json.GetString(obj, "createdAtUtc"),
+                // Missing in state files written before the panel asked, and
+                // GetString answers null, which is the truth for those notes
+                // until something next happens to them.
+                LastMachineName = Json.GetString(obj, "lastMachineName"),
+                LastModifiedAtUtc = Json.GetString(obj, "lastModifiedAtUtc"),
                 ConflictRevisionIds = Json.GetStringList(obj, "conflictRevisionIds"),
                 ReviewReason = Json.GetString(obj, "reviewReason"),
                 WarningCodes = Json.GetStringList(obj, "warningCodes"),

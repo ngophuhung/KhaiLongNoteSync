@@ -369,6 +369,7 @@ namespace KhaiLongNoteSync.Core
             content = content ?? new byte[0];
             string noteId = _options.NewId();
             string finalTitle = string.IsNullOrEmpty(title) ? TitleFromContent(content) : title;
+            string now = CoreUtil.ToUtcString(_options.UtcNow());
             var state = new NoteState
             {
                 NoteId = noteId,
@@ -377,7 +378,13 @@ namespace KhaiLongNoteSync.Core
                 SyncState = Codes.StatePendingPush,
                 AccountId = _options.AccountId,
                 CreatedByMachine = _options.MachineId,
-                CreatedAtUtc = CoreUtil.ToUtcString(_options.UtcNow()),
+                CreatedAtUtc = now,
+                // Born here, so this machine is also the last one to touch it.
+                // The name the owner chose when there is one; the id beats a
+                // blank, and both beat inventing something friendly.
+                LastMachineName = string.IsNullOrEmpty(_options.MachineName)
+                    ? _options.MachineId : _options.MachineName,
+                LastModifiedAtUtc = now,
                 LineEnding = DetectLineEnding(content),
             };
             WriteAtomic(NotePath(state), content);

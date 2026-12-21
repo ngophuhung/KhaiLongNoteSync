@@ -2,29 +2,28 @@
 
 *Tiếng Việt: [README.vi.md](README.vi.md)*
 
-> **Status: the sync core and the Google layer exist. Nothing syncs yet.**
+> **Status: tab sync is wired up, and it hasn't met a real Google account yet.**
 >
-> Two of the three hard pieces are built and tested. The sync core decides
-> what two machines owe each other — the three-way comparison, conflicts that
-> keep both versions, tombstones, the offline queue, the guard against syncing
-> secrets, and the refusal to read an empty folder as a mass deletion. The
-> Google layer signs you in through your system browser and talks to the
-> hidden application folder in Drive. What isn't connected is the editor side:
-> no tab is read, uploaded or changed, so if you install this expecting your
-> notes to follow you to another machine, they won't. I'd rather say that
-> plainly at the top than have you find out the hard way.
+> All three pieces now exist. The sync core decides what two machines owe
+> each other, the Google layer signs you in through your system browser and
+> talks to the hidden application folder in Drive, and the editor side turns
+> new note tabs into local files, adopts old unsaved tabs through a dialog
+> you control, autosaves, polls the Changes feed, and applies remote content
+> without stealing your caret. A status panel shows every note, every
+> conflict and everything that needs a human to look at it.
 >
-> What you can do today is sign in and run "Check the hidden Drive folder",
-> which lists that folder and counts what's in it without uploading, changing
-> or deleting anything. It's the milestone that has to come first, and on a
-> work machine it's also the honest test of whether the proxy lets Google
-> through. The metadata logging spike is still in the menu, because the
-> editor work depends on a few Notepad++ behaviours the official documentation
-> doesn't pin down.
+> Here is the part that matters before you trust it with anything: none of
+> this has run against a real account on two real machines. The logic that
+> can lose a note is covered by 142 automated tests, and the plugin builds
+> clean in CI, but the docking panel has never docked in a live Notepad++ and
+> the first real sign-in may still teach us something. Try it with a harmless
+> note first. Don't adopt a screen full of old drafts on the first run.
 >
-> One caveat belongs here rather than in a footnote: the Google layer is
-> tested against a simulated Google, thoroughly, but it hasn't been through a
-> real account yet. The first real sign-in may still teach us something.
+> Two safety properties are worth knowing up front. Until you sign in, the
+> plugin doesn't touch a single tab. And tabs that were already open when
+> Notepad++ started are never adopted quietly, however much you edit them —
+> they wait for the adoption dialog, because old drafts are exactly where
+> the sensitive things live.
 
 ## Why this exists
 
@@ -57,7 +56,8 @@ promising a release date.
   consent screen, rather than something you have to take my word for. The
   trade-off is real too: hidden notes don't show up in Drive on the web or on
   your phone, so the design includes a full local copy on every machine, an
-  export-everything command, and periodic backups. Hidden also doesn't mean
+  export-everything command. Periodic backups are still on the list, not in
+  the build. Hidden also doesn't mean
   encrypted; encryption of the cloud copy is planned for a later phase, and
   the design says so out loud.
 - **Conflicts keep both versions.** Every version of a note is stored as its
@@ -69,8 +69,9 @@ promising a release date.
   explicit action that stays recoverable for a while.
 - **Existing unsaved tabs get adopted, carefully.** A one-time flow backs up
   `session.xml` and the backup folder first, shows you the tabs it found so
-  you can choose, and checks its own counts afterward. Nothing gets deleted,
-  and the flow can be undone.
+  you can choose, and checks its own counts afterward. Nothing gets deleted
+  and `session.xml` isn't edited, so the backup it took first is a real way
+  back, though there's no one-click undo button yet.
 - **A status panel you can actually inspect.** Which notes are synced, which
   are waiting for a network, which conflict, which machine edited last and
   when. Sync you can't see is sync you won't trust, and if you don't trust it
@@ -137,9 +138,11 @@ Two related facts worth stating clearly:
   billing from the project right after creating it, then check with your own
   eyes that it's really gone. You don't need billing for any of this.
 
-## The logging spike, if you want to try it
+## The diagnostic log
 
-The current build logs metadata to answer three questions:
+The sync design rests on three Notepad++ behaviours the official documentation
+doesn't pin down, and a logging spike on a real machine answered the first of
+them properly:
 
 1. In what order do Notepad++'s startup notifications arrive when a session
    with unsaved tabs is restored?
@@ -148,11 +151,11 @@ The current build logs metadata to answer three questions:
 3. When does Notepad++ actually write `session.xml` and the backup folder —
    continuously, or only on exit?
 
-The Plugins menu offers commands to mark a test milestone in the log, snapshot
-the current tab and session state, toggle logging, create a blank UTF-8 test
-tab, create and save a spike-owned test file, open the log folder, and export
-a log with file paths redacted. The test-file commands only ever touch a file
-the spike itself created.
+The log stayed after the spike's test commands left the menu, because a log
+you can export is how the next real bug gets understood. The menu still offers
+a milestone marker, a snapshot of the current tab and session state, a logging
+toggle, the log folder, and an export with file paths redacted. It records
+metadata and sync outcomes, never note text.
 
 **Interface language.** The plugin follows Notepad++ by default: a Vietnamese
 Notepad++ gets a Vietnamese plugin, and everything else gets English,

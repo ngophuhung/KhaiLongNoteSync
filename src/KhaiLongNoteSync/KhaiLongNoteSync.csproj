@@ -109,6 +109,7 @@
          sources compile into the net48 test program in this solution and into
          a net8.0 one on Linux, which is what keeps the logic that can lose a
          note under test. Compiled straight in, so the plugin stays one DLL. -->
+    <Compile Include="Core\EditorLogic.cs" />
     <Compile Include="Core\Envelope.cs" />
     <Compile Include="Core\Json.cs" />
     <Compile Include="Core\LocalStore.cs" />
@@ -134,6 +135,19 @@
     <Compile Include="Ui\GoogleCommands.cs" />
     <Compile Include="Ui\GoogleDialogs.cs" />
     <Compile Include="Ui\GoogleStrings.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The editor side: which tabs are notes, when a note may be saved,
+         when remote content may enter a tab, and the panel and dialogs that
+         make all of it visible. Pure decisions live in Core/EditorLogic.cs
+         so they stay under test; what is here needs a real Notepad++. -->
+    <Compile Include="Editor\NppEditor.cs" />
+    <Compile Include="Editor\TabSyncController.cs" />
+    <Compile Include="Editor\TabSyncAdoption.cs" />
+    <Compile Include="Ui\SyncStrings.cs" />
+    <Compile Include="Ui\SyncDialogs.cs" />
+    <Compile Include="Ui\SyncPanel.cs" />
   </ItemGroup>
 
   <ItemGroup>
