@@ -1,0 +1,9 @@
+# C# and the old-style project files are built by MSBuild on Windows; keeping
+# them CRLF avoids diffs that are nothing but line endings. Everything else
+# stays LF.
+* text=auto eol=lf
+*.cs text eol=crlf
+*.csproj text eol=crlf
+*.sln text eol=crlf
+*.yml text eol=lf
+*.md text eol=lf

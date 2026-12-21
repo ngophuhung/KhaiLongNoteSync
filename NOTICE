@@ -1,0 +1,62 @@
+KhaiLongNoteSync
+Copyright 2026 Khai Long
+
+This product includes software developed by others, listed below. Everything
+in this repository is licensed under the Apache License, Version 2.0; see
+LICENSE.
+
+------------------------------------------------------------------------
+NppCSharpPluginPack
+https://github.com/molsonkiko/NppCSharpPluginPack
+Commit 6a24316, Apache License 2.0
+
+A C# plugin template for Notepad++, itself built on the earlier
+"NPP plugin platform for .Net" by Kasper B. Graversen and contributors. The
+file headers in the vendored sources still carry that attribution, and we
+have left them as they were.
+
+What we take from it is the plugin infrastructure only, in
+src/KhaiLongNoteSync/PluginInfrastructure/:
+
+  CLikeStringArray.cs          MenuCmdID_h.cs            ScintillaGateway.cs
+  DllExport/                   Msgs_h.cs                 Scintilla_iface.cs
+    DllExportAttribute.cs      NotepadPPGateway.cs       UnmanagedExports.cs
+  Docking_h.cs                 NppPluginNETBase.cs       Win32.cs
+  GatewayDomain.cs             NppPluginNETHelper.cs     resource_h.cs
+                               Preference_h.cs
+
+We do not take the template's demo forms, utilities, tests, JSON tools,
+icons, example dependency, translation files, test files or release
+archives, and we do not take SettingsBase.cs, because this plugin has no
+settings yet and unused code is not free.
+
+Three small patches are applied to the vendored copy, each marked with a
+comment at the site:
+
+  1. NppPluginNETBase.cs no longer calls the template's Translator, which we
+     did not vendor. Menu names are used as given; our own strings live in
+     Spike/Strings.cs.
+  2. NotepadPPGateway.cs calls its own GetFilePath instead of reaching for a
+     static gateway in the template's utilities.
+  3. UnmanagedExports.beNotified forwards every notification to
+     Main.OnNotification before it handles NPPN_TBMODIFICATION and
+     NPPN_SHUTDOWN specially. The template swallowed those two, which is fine
+     for a demo and fatal for a plugin whose job is to observe startup and
+     shutdown in order.
+
+
+------------------------------------------------------------------------
+UnmanagedExports.Repack.Upgrade 1.2.1
+Restored from NuGet at build time; no part of it is in this repository.
+
+It rewrites IL after compilation so a C# assembly can export the unmanaged
+entry points Notepad++ looks for. That is third-party code running during
+every build, which is why the version is pinned exactly and why CI runs on a
+pinned Windows image.
+
+------------------------------------------------------------------------
+Notepad++ and Scintilla
+
+The message and notification constants in the vendored headers describe the
+public plugin interfaces of Notepad++ and Scintilla. Neither program is
+included here, and this plugin is not affiliated with either project.

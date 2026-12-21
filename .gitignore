@@ -1,0 +1,66 @@
+# This repository is public and the plugin it builds sits next to somebody's
+# unsaved notes. The first block is not tidiness: it is the guard that keeps a
+# real log, a real session.xml or a real backup file out of git history, where
+# removing it later would not really remove it.
+
+# ---- never commit real user data -------------------------------------------
+*.log
+logs/
+**/spike-logs/
+session.xml
+**/session.xml
+backup/
+**/backup/
+spike-test.txt
+*.redacted.log
+*-redacted*.log
+config.xml
+**/plugins/config/
+
+# ---- never commit secrets ---------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.pem
+*.key
+*.snk
+*token*.json
+*credentials*.json
+*secret*.json
+client_secret*.json
+appsettings.local.json
+*.user
+*.suo
+
+# ---- build output -----------------------------------------------------------
+[Bb]in/
+[Oo]bj/
+packages/
+staging/
+artifacts/
+TestResults/
+*.dll
+*.exe
+*.pdb
+*.cache
+*.nupkg
+*.snupkg
+*.zip
+project.assets.json
+project.nuget.cache
+
+# ---- tooling ----------------------------------------------------------------
+.vs/
+.vscode/
+.idea/
+*.userosscache
+*.sln.docstates
+_ReSharper*/
+*.DotSettings.user
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
