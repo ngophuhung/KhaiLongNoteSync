@@ -2,19 +2,28 @@
 
 *English: [README.md](README.md)*
 
-> **Trạng thái: bản spike thử nghiệm. Chưa có gì được đồng bộ cả.**
+> **Trạng thái: lõi đồng bộ và lớp Google đã có. Chưa có gì được đồng bộ cả.**
 >
-> Thứ đang có hôm nay là một plugin chẩn đoán nhỏ, chỉ ghi nhật ký metadata —
-> Notepad++ gửi những thông báo nào và theo thứ tự ra sao, các tab của bạn
-> được gọi tên thế nào, và khi nào `session.xml` cùng thư mục backup được ghi
-> xuống đĩa. Nó không đăng nhập Google, không đồng bộ bất cứ thứ gì, không
-> ghi lại nội dung tab của bạn, và không bao giờ tự sửa, tự lưu hay tự đóng
-> một tab bạn đang làm dở. Nếu bạn cài nó với hy vọng ghi chú sẽ đi theo mình
-> sang máy khác thì ghi chú sẽ không đi đâu cả, và mình thà nói thẳng điều đó
-> ngay ở đầu còn hơn để bạn tự phát hiện theo cách khó chịu nhất. Spike tồn
-> tại vì thiết kế đồng bộ phụ thuộc vào vài hành vi của Notepad++ mà tài liệu
-> chính thức không chốt rõ, và mình muốn có câu trả lời thật từ máy thật trước
-> khi xây tính năng lên trên những phỏng đoán.
+> Hai trong ba phần khó đã dựng xong và đã có test. Lõi đồng bộ quyết định hai
+> máy nợ nhau những gì — phép so ba bên, xung đột giữ cả hai bản, dấu xóa,
+> hàng đợi khi mất mạng, chốt chặn bí mật, và việc từ chối hiểu một vùng ẩn
+> trống thành "đã xóa hết". Lớp Google đăng nhập qua trình duyệt hệ thống của
+> bạn và nói chuyện với vùng ẩn của ứng dụng trong Drive. Phần chưa nối là
+> phía trình soạn thảo: chưa tab nào được đọc, tải lên hay sửa, nên nếu bạn
+> cài bản này với hy vọng ghi chú sẽ đi theo mình sang máy khác thì ghi chú sẽ
+> không đi đâu cả. Mình thà nói thẳng điều đó ngay ở đầu còn hơn để bạn tự
+> phát hiện theo cách khó chịu nhất.
+>
+> Hôm nay bạn làm được việc này: đăng nhập, rồi chạy "Kiểm tra vùng ẩn trên
+> Drive". Lệnh đó liệt kê vùng ẩn và đếm xem trong đó có gì, mà không tải lên,
+> không sửa, không xóa bất cứ thứ gì. Đó là mốc phải tới trước, và trên máy cơ
+> quan nó cũng là phép thử thật xem proxy có cho Google qua không. Spike ghi
+> nhật ký metadata vẫn còn trong menu, vì phần việc phía trình soạn thảo phụ
+> thuộc vào vài hành vi của Notepad++ mà tài liệu chính thức không chốt rõ.
+>
+> Một điều cần nói ngay ở đây chứ không giấu dưới chú thích: lớp Google được
+> test kỹ với một Google giả lập, nhưng nó chưa đi qua tài khoản thật lần nào.
+> Lần đăng nhập thật đầu tiên vẫn có thể dạy mình điều gì đó.
 
 ## Vì sao plugin này tồn tại
 
@@ -93,16 +102,22 @@ hạn mức. Mình không có cách nào làm nó nhanh hơn khi chuyện đó x
 là của Google đặt ra, ở giữa không có máy chủ nào của mình để nâng cấp, và
 plugin có khéo đến đâu cũng không đổi được phép tính đó.
 
-Nếu điều đó làm bạn khó chịu thì có một lối ra sạch sẽ, được lên kế hoạch như
-một phần của giai đoạn đồng bộ: bạn tự tạo một dự án Google Cloud riêng — việc
-đó mất vài phút — rồi dán mã định danh ứng dụng của riêng bạn vào phần cài đặt
-nâng cao của plugin. Từ đó hạn mức là của riêng bạn. Vì vùng ẩn gắn với mã định
-danh ứng dụng, đổi mã nghĩa là plugin sẽ gặp một vùng ẩn trống; thiết kế coi
-đúng lần chuyển nhà có chủ ý đó là một lần chuyển nhà và sẽ đưa ghi chú cục bộ
-của bạn lên vùng ẩn mới, thay vì hiểu nhầm vùng trống thành "mọi thứ đã bị
-xóa". Bản spike chưa có đăng nhập nào cả, nên tất cả những điều trên đều chưa
-tồn tại. Mình viết ra đây từ bây giờ vì đây là loại chuyện không bao giờ nên
-đến như một bất ngờ về sau.
+Nếu điều đó làm bạn khó chịu thì có một lối ra sạch sẽ, và nó đã nằm trong
+menu rồi: bạn tự tạo một dự án Google Cloud riêng — việc đó mất vài phút — rồi
+dán mã định danh của riêng bạn ở mục "Mã định danh ứng dụng Google (nâng
+cao)". Từ đó hạn mức là của mình bạn. Chính cài đặt đó cũng là cách một bản
+dựng từ mã nguồn đăng nhập được, vì chỉ bản phát hành chính thức mới mang sẵn
+mã, và khi không có mã thì plugin nói thẳng bằng lời thường. Cách tạo dự án,
+kể cả cái bẫy billing ở đoạn dưới, nằm trong
+[`docs/google-application-id.md`](docs/google-application-id.md).
+
+Vì vùng ẩn gắn với mã định danh ứng dụng, đổi mã nghĩa là plugin sẽ gặp một
+vùng ẩn trống. Thiết kế coi đúng lần chuyển nhà có chủ ý đó là một lần chuyển
+nhà, thay vì hiểu nhầm vùng trống thành "mọi thứ đã bị xóa", và lõi đồng bộ
+đã từ chối hành động trên một vùng ẩn trống khi không có ý định đã được ghi
+lại. Nhưng chính bước chuyển nhà thì chưa dựng, và hộp thoại cài đặt nói rõ
+điều đó chứ không giả vờ là có. Bản này chưa đồng bộ gì cả, nên hôm nay cũng
+chưa có gì để chuyển.
 
 Hai điều liên quan đáng nói rõ:
 
@@ -183,10 +198,13 @@ workflow. Bước CopyBin của khung, vốn chép thẳng DLL vừa build vào 
 Files sau mỗi lần build, đã bị bỏ khi nạp khung vào đây; build ở repo này
 không gây tác dụng phụ nào ngoài thư mục `bin/`.
 
-Trong repo này không có bí mật nào. Khi giai đoạn đồng bộ cần client ID và
-client secret của Google cho các bản phát hành, chúng sẽ đi qua GitHub Actions
-secrets, không bao giờ nằm trong một file đã commit. Với ứng dụng máy tính,
-chính Google cũng nói thẳng rằng client không thật sự giữ được bí mật vì nó đi
+Trong repo này không có bí mật nào. Bản phát hành lấy client ID và client
+secret của Google từ môi trường dựng — GitHub Actions secrets tên
+`GOOGLE_OAUTH_CLIENT_ID` và `GOOGLE_OAUTH_CLIENT_SECRET` — rồi MSBuild sinh ra
+một file bị .gitignore chặn; bản dựng không có hai thứ đó sẽ ghi một file trống
+đè lên, nên một bản thường không bao giờ thừa hưởng mã của bản phát hành qua
+biên dịch tăng dần. Với ứng dụng máy tính, chính Google cũng nói thẳng rằng
+client không thật sự giữ được bí mật vì nó đi
 kèm trong DLL, nhưng không rải nó khắp nơi vẫn là thói quen đúng.
 
 ## Giấy phép và ghi công

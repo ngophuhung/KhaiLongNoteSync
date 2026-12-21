@@ -52,6 +52,7 @@ namespace KhaiLongNoteSync.Spike
                 _pluginDir = Path.Combine(_pluginsConfigDir, "KhaiLongNoteSync");
                 _logDir = Path.Combine(_pluginDir, "spike-logs");
                 SpikeLog.Init(_logDir);
+                Ui.GoogleCommands.Init(_pluginDir);
 
                 // Usually ...\Notepad++\plugins\config, so the Notepad++ config
                 // root is two levels up. Derived, not assumed: the log records

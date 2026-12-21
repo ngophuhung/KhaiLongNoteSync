@@ -78,6 +78,8 @@
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
 
@@ -103,6 +105,38 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The sync core. No editor, no HTTP, no WinForms, no packages: the same
+         sources compile into the net48 test program in this solution and into
+         a net8.0 one on Linux, which is what keeps the logic that can lose a
+         note under test. Compiled straight in, so the plugin stays one DLL. -->
+    <Compile Include="Core\Envelope.cs" />
+    <Compile Include="Core\Json.cs" />
+    <Compile Include="Core\LocalStore.cs" />
+    <Compile Include="Core\Model.cs" />
+    <Compile Include="Core\RevisionGraph.cs" />
+    <Compile Include="Core\SecretGuard.cs" />
+    <Compile Include="Core\SyncEngine.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Google layer: OAuth, the loopback listener and Drive's hidden
+         folder behind the core's IRemoteStore. No WinForms and no editor, so
+         the tests can stand in for Google at the HTTP seam on Linux as well
+         as in Windows CI. DPAPI is the one Windows-only piece, and it sits in
+         its own folder behind an interface for exactly that reason. The
+         generated application-ID file is added by the target at the bottom. -->
+    <Compile Include="Google\DriveAppDataStore.cs" />
+    <Compile Include="Google\GoogleAuth.cs" />
+    <Compile Include="Google\GoogleHttp.cs" />
+    <Compile Include="Google\GoogleSettings.cs" />
+    <Compile Include="Google\LoopbackSignIn.cs" />
+    <Compile Include="Windows\DpapiSecretProtector.cs" />
+    <Compile Include="Ui\GoogleCommands.cs" />
+    <Compile Include="Ui\GoogleDialogs.cs" />
+    <Compile Include="Ui\GoogleStrings.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Compile Include="Main.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Spike\LogRedactor.cs" />
@@ -116,4 +150,56 @@
 
   <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
   <Import Condition="Exists($(PkgUnmanagedExports_Repack_Upgrade))" Project="$(PkgUnmanagedExports_Repack_Upgrade)\build\UnmanagedExports.Repack.Upgrade.targets" />
+  <!--
+    The Google application identity a release carries, generated here and
+    nowhere else.
+
+    There is no value in the repository. A release build sets
+    GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET in its environment
+    (in practice, GitHub Actions secrets) or passes GoogleOAuthClientId and
+    GoogleOAuthClientSecret as properties, and this target writes the other
+    half of the partial class in Google/GoogleSettings.cs. That generated file
+    is git-ignored. A build with neither writes an empty stub over it, so an
+    ordinary build, a pull-request build and a build from a fresh clone carry
+    no identity at all, and a machine that built a release an hour ago does not
+    quietly keep one in the next ordinary build. The interface says plainly
+    when a build has no ID; see docs/google-application-id.md.
+
+    The values are checked against the characters Google actually uses rather
+    than escaped, because a value outside that set is a paste that went wrong,
+    and stopping the build beats generating a file that will not compile or,
+    worse, one that compiles into something else.
+  -->
+  <PropertyGroup>
+    <GoogleOAuthClientId Condition="'$(GoogleOAuthClientId)' == ''">$(GOOGLE_OAUTH_CLIENT_ID)</GoogleOAuthClientId>
+    <GoogleOAuthClientSecret Condition="'$(GoogleOAuthClientSecret)' == ''">$(GOOGLE_OAUTH_CLIENT_SECRET)</GoogleOAuthClientSecret>
+    <EmbeddedClientGenerated>$(MSBuildProjectDirectory)\Google\EmbeddedClient.Generated.cs</EmbeddedClientGenerated>
+  </PropertyGroup>
+
+  <Target Name="GenerateEmbeddedGoogleClient" BeforeTargets="CoreCompile">
+    <!-- Always written, and only when the content differs. Deleting the file
+         instead would leave MSBuild's incremental compile with nothing newer
+         than the DLL, so an ordinary build after a release build would keep
+         the release DLL, identity and all. -->
+    <WriteLinesToFile Condition="'$(GoogleOAuthClientId)' == ''"
+                      File="$(EmbeddedClientGenerated)" Overwrite="true" Encoding="UTF-8"
+                      WriteOnlyWhenDifferent="true"
+                      Lines="// Generated at build time. This build was given no Google application;// ID, so there is nothing here and the interface says so. Git-ignored." />
+    <Error Condition="'$(GoogleOAuthClientId)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch($(GoogleOAuthClientId), '^[A-Za-z0-9._-]+$'))"
+           Text="GOOGLE_OAUTH_CLIENT_ID contains characters a Google client ID does not have. Check the secret for quotes, spaces or a line break; its value is not shown here on purpose." />
+    <Error Condition="'$(GoogleOAuthClientSecret)' != '' and !$([System.Text.RegularExpressions.Regex]::IsMatch($(GoogleOAuthClientSecret), '^[A-Za-z0-9._-]+$'))"
+           Text="GOOGLE_OAUTH_CLIENT_SECRET contains characters a Google desktop client secret does not have. Check the secret for quotes, spaces or a line break; its value is not shown here on purpose." />
+    <Warning Condition="'$(GoogleOAuthClientId)' != '' and '$(GoogleOAuthClientSecret)' == ''"
+             Text="GOOGLE_OAUTH_CLIENT_ID is set but GOOGLE_OAUTH_CLIENT_SECRET is not. Google will refuse the token exchange in this build." />
+    <Message Condition="'$(GoogleOAuthClientId)' != ''" Importance="high"
+             Text="Embedding the Google application ID from the build environment (the value is not logged)." />
+    <WriteLinesToFile Condition="'$(GoogleOAuthClientId)' != ''"
+                      File="$(EmbeddedClientGenerated)" Overwrite="true" Encoding="UTF-8" WriteOnlyWhenDifferent="true"
+                      Lines="// Generated at build time from GOOGLE_OAUTH_CLIENT_ID and GOOGLE_OAUTH_CLIENT_SECRET.;// Git-ignored, and replaced by an empty stub in any build that has neither.;// A desktop client secret inside a DLL is readable by anyone who cares to;// look, which Google says plainly%3B it still does not belong in the repo.;namespace KhaiLongNoteSync.Google;{;    public static partial class EmbeddedGoogleClient;    {;        static partial void Fill(ref string clientId, ref string clientSecret);        {;            clientId = &quot;$(GoogleOAuthClientId)&quot;%3B;            clientSecret = &quot;$(GoogleOAuthClientSecret)&quot;%3B;        };    };}" />
+    <ItemGroup>
+      <Compile Include="$(EmbeddedClientGenerated)" />
+      <FileWrites Include="$(EmbeddedClientGenerated)" />
+    </ItemGroup>
+  </Target>
+
 </Project>

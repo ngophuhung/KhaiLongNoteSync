@@ -176,8 +176,10 @@ namespace KhaiLongNoteSync.Spike
 
             AboutText =
                 "KhaiLongNoteSync — a logging-only spike.\n\n" +
-                "This build doesn't sync anything, doesn't sign in to Google, doesn't read tab text, " +
-                "and doesn't read session.xml or any backup file. It records metadata only: the order of " +
+                "This build doesn't sync anything yet, doesn't read tab text, " +
+                "and doesn't read session.xml or any backup file. The Google commands in the menu can " +
+                "sign you in and list the plugin's hidden Drive folder to count what's in it; that check " +
+                "only reads, and no note is uploaded. The logging side records metadata only: the order of " +
                 "notifications, buffer ids, tab paths, encodings, and how often session.xml and the backup folder change.\n\n" +
                 "It never edits, saves, closes or opens one of your tabs. The test commands in the menu touch " +
                 "only the spike's own test tab and test file, and only when you click them.\n\n" +
@@ -244,8 +246,10 @@ namespace KhaiLongNoteSync.Spike
 
             AboutText =
                 "KhaiLongNoteSync — bản spike chỉ ghi nhật ký.\n\n" +
-                "Bản này không đồng bộ gì cả, không đăng nhập Google, không đọc nội dung tab, " +
-                "không đọc session.xml hay file backup. Nó chỉ ghi metadata: thứ tự thông báo, " +
+                "Bản này chưa đồng bộ gì cả, không đọc nội dung tab, " +
+                "không đọc session.xml hay file backup. Các lệnh Google trong menu đăng nhập được và " +
+                "liệt kê được vùng ẩn của plugin trên Drive để đếm xem trong đó có gì; lượt kiểm tra đó " +
+                "chỉ đọc, không ghi chú nào được tải lên. Phần nhật ký chỉ ghi metadata: thứ tự thông báo, " +
                 "mã buffer, đường dẫn tab, encoding, và nhịp đổi của session.xml/backup.\n\n" +
                 "Nó không tự sửa, lưu, đóng hay mở tab của bạn. Các lệnh thử trong menu chỉ đụng " +
                 "tab thử và file thử của chính spike, và chỉ khi bạn tự bấm.\n\n" +

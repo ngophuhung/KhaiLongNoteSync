@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The sync core tests, as a net48 console program that runs itself after it
+  builds.
+
+  The existing workflow restores and builds the solution in four combinations
+  and then checks the plugin DLL. Putting this project in the solution with an
+  AfterBuild step means those same four builds now also run the tests, in both
+  architectures, with no change to the workflow and no test adapter to keep
+  alive. A failing test exits non-zero, MSBuild fails the build, and the DLL
+  check never gets a chance to look reassuring.
+
+  It compiles the core sources directly rather than referencing the plugin.
+  Referencing the plugin would drag in the IL rewriting, the editor
+  infrastructure and a DLL that wants to be loaded by Notepad++, and it would
+  let a core file quietly start depending on the editor without anybody
+  noticing. Compiled this way, that dependency is a build error.
+
+  Set RunCoreTests to false to build without running them, which is occasionally
+  what you want while working on the plugin side.
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="12.0">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">x64</Platform>
+    <ProjectTypeGuids>{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>KhaiLongNoteSync.CoreTests</RootNamespace>
+    <AssemblyName>KhaiLongNoteSync.CoreTests</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <ProjectGuid>{B4C8E2A6-91D3-4A57-8F0E-6C1D5A7B2934}</ProjectGuid>
+    <LangVersion>7.3</LangVersion>
+    <RunCoreTests Condition=" '$(RunCoreTests)' == '' ">true</RunCoreTests>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x64' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug-x64\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <WarningLevel>4</WarningLevel>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x86' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug-x86\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <WarningLevel>4</WarningLevel>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x64' ">
+    <DebugSymbols>false</DebugSymbols>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release-x64\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <WarningLevel>4</WarningLevel>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|x86' ">
+    <DebugSymbols>false</DebugSymbols>
+    <DebugType>none</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release-x86\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <WarningLevel>4</WarningLevel>
+    <PlatformTarget>x86</PlatformTarget>
+  </PropertyGroup>
+
+  <!-- KLN_WINDOWS turns on the one test that needs a real Windows machine:
+       DPAPI protecting a token for the current user. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);KLN_WINDOWS</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Security" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\Envelope.cs">
+      <Link>Core\Envelope.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\Json.cs">
+      <Link>Core\Json.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\LocalStore.cs">
+      <Link>Core\LocalStore.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\Model.cs">
+      <Link>Core\Model.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\RevisionGraph.cs">
+      <Link>Core\RevisionGraph.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\SecretGuard.cs">
+      <Link>Core\SecretGuard.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\SyncEngine.cs">
+      <Link>Core\SyncEngine.cs</Link>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Google layer, minus the generated application-ID file: a test
+         build must never carry an identity, even on a machine where a release
+         was built an hour ago. DPAPI is here because this project runs on
+         Windows, where it can be tested for real. -->
+    <Compile Include="..\..\src\KhaiLongNoteSync\Google\DriveAppDataStore.cs">
+      <Link>Google\DriveAppDataStore.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Google\GoogleAuth.cs">
+      <Link>Google\GoogleAuth.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Google\GoogleHttp.cs">
+      <Link>Google\GoogleHttp.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Google\GoogleSettings.cs">
+      <Link>Google\GoogleSettings.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Google\LoopbackSignIn.cs">
+      <Link>Google\LoopbackSignIn.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Windows\DpapiSecretProtector.cs">
+      <Link>Windows\DpapiSecretProtector.cs</Link>
+    </Compile>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="DriveTests.cs" />
+    <Compile Include="EnvelopeAndLocalTests.cs" />
+    <Compile Include="FakeGoogle.cs" />
+    <Compile Include="GoogleAuthTests.cs" />
+    <Compile Include="FakeRemoteStore.cs" />
+    <Compile Include="Harness.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="SecretGuardTests.cs" />
+    <Compile Include="TroubleTests.cs" />
+    <Compile Include="TwoMachineTests.cs" />
+  </ItemGroup>
+
+  <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
+
+  <!-- AfterTargets="Build" rather than a post-build event, so the tests run
+       even when the compile itself was incremental and skipped. A test suite
+       that only runs when something happened to recompile is a test suite
+       that reports yesterday's result. -->
+  <Target Name="RunCoreTests" AfterTargets="Build" Condition=" '$(RunCoreTests)' == 'true' ">
+    <Message Importance="high" Text="Running sync core and Google layer tests ($(Configuration) $(Platform))" />
+    <Exec Command="&quot;$(TargetPath)&quot;" />
+  </Target>
+</Project>

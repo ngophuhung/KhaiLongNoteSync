@@ -1,0 +1,40 @@
+<!--
+  The same core sources and the same tests, on Linux.
+
+  This project exists so the sync logic can be developed and tested without a
+  Windows machine in the loop. It compiles the core straight from the plugin
+  project rather than referencing a copy, and it pins LangVersion to 7.3, the
+  version the net48 plugin builds with. Without that pin it would be easy to
+  write something pleasant and modern here that the plugin cannot compile, and
+  CI would be the first to find out.
+
+    dotnet run, with this project as the project argument
+
+  No packages. The core has none, and the test runner is a console program.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>KhaiLongNoteSync.CoreTests</RootNamespace>
+    <AssemblyName>KhaiLongNoteSync.CoreTests</AssemblyName>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\*.cs" Link="Core\%(Filename)%(Extension)" />
+    <!-- The Google layer, minus the two pieces that cannot be here: DPAPI is
+         Windows-only and lives in Windows/, and EmbeddedClient.Generated.cs
+         is what a release build generates from its secrets. A test build must
+         never carry an application identity, even on a machine where a
+         release was built an hour ago. -->
+    <Compile Include="..\..\src\KhaiLongNoteSync\Google\*.cs"
+             Exclude="..\..\src\KhaiLongNoteSync\Google\EmbeddedClient.Generated.cs"
+             Link="Google\%(Filename)%(Extension)" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

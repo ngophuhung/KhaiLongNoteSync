@@ -34,6 +34,15 @@ appsettings.local.json
 *.user
 *.suo
 
+# The Google application identity a release build generates from its
+# environment. Git-ignored by name and by shape, because a desktop client
+# secret is not much of a secret and still does not belong in a public repo.
+**/EmbeddedClient.Generated.cs
+*.Generated.cs
+**/google/account.bin
+**/google/changes.bin
+**/google/client.json
+
 # ---- build output -----------------------------------------------------------
 [Bb]in/
 [Oo]bj/

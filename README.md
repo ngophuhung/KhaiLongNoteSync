@@ -2,19 +2,29 @@
 
 *Tiếng Việt: [README.vi.md](README.vi.md)*
 
-> **Status: experimental spike. Nothing syncs yet.**
+> **Status: the sync core and the Google layer exist. Nothing syncs yet.**
 >
-> What exists today is a small diagnostic plugin that only writes a log of
-> metadata — which notifications Notepad++ sends and in what order, what your
-> tabs are called, and when `session.xml` and the backup folder get written.
-> It does not sign in to Google, it does not sync anything, it does not record
-> the contents of your tabs, and it never edits, saves, or closes a tab you
-> were working in. If you install it expecting your notes to follow you to
-> another machine, they won't, and I'd rather say that plainly at the top than
-> have you find out the hard way. The spike exists because the sync design
-> depends on a few Notepad++ behaviors that the official documentation doesn't
-> pin down, and I want real answers from a real machine before building
-> features on top of guesses.
+> Two of the three hard pieces are built and tested. The sync core decides
+> what two machines owe each other — the three-way comparison, conflicts that
+> keep both versions, tombstones, the offline queue, the guard against syncing
+> secrets, and the refusal to read an empty folder as a mass deletion. The
+> Google layer signs you in through your system browser and talks to the
+> hidden application folder in Drive. What isn't connected is the editor side:
+> no tab is read, uploaded or changed, so if you install this expecting your
+> notes to follow you to another machine, they won't. I'd rather say that
+> plainly at the top than have you find out the hard way.
+>
+> What you can do today is sign in and run "Check the hidden Drive folder",
+> which lists that folder and counts what's in it without uploading, changing
+> or deleting anything. It's the milestone that has to come first, and on a
+> work machine it's also the honest test of whether the proxy lets Google
+> through. The metadata logging spike is still in the menu, because the
+> editor work depends on a few Notepad++ behaviours the official documentation
+> doesn't pin down.
+>
+> One caveat belongs here rather than in a footnote: the Google layer is
+> tested against a simulated Google, thoroughly, but it hasn't been through a
+> real account yet. The first real sign-in may still teach us something.
 
 ## Why this exists
 
@@ -92,16 +102,22 @@ that happens. The quota is Google's to set, there's no server of mine in the
 middle to upgrade, and no amount of cleverness in the plugin changes the
 arithmetic.
 
-If that ever bothers you, there's a clean way out, planned as part of the
-sync phase: create your own Google Cloud project — it takes a few minutes —
-and paste your own application ID into the plugin's advanced settings. Your
-quota then belongs to you alone. Because the hidden folder is tied to the
-application identity, switching IDs means the plugin finds an empty hidden
-folder; the design treats that specific, deliberate move as a migration and
-uploads your local notes into the new folder, rather than mistaking an empty
-folder for "everything was deleted." The spike has no sign-in at all, so none
-of this exists yet. I'm writing it here now because it's the kind of thing
-that should never come as a surprise later.
+If that ever bothers you, there's a clean way out, and it's already in the
+menu: create your own Google Cloud project — it takes a few minutes — and
+paste your own application ID under "Google application ID (advanced)". Your
+quota then belongs to you alone. The same setting is how a build from source
+signs in at all, since only official releases carry an ID, and the plugin says
+so in plain words when it hasn't got one.
+[`docs/google-application-id.md`](docs/google-application-id.md) walks through
+creating the project, including the billing trap in the next paragraph.
+
+Because the hidden folder is tied to the application identity, switching IDs
+means the plugin finds an empty hidden folder. The design treats that
+specific, deliberate move as a migration rather than mistaking an empty
+folder for "everything was deleted", and the sync core already refuses to act
+on an empty folder without recorded intent — but the migration step itself
+isn't built, and the settings dialog says so instead of pretending otherwise.
+Nothing syncs in this build, so today there's nothing to move.
 
 Two related facts worth stating clearly:
 
@@ -121,7 +137,7 @@ Two related facts worth stating clearly:
   billing from the project right after creating it, then check with your own
   eyes that it's really gone. You don't need billing for any of this.
 
-## The spike, if you want to try it
+## The logging spike, if you want to try it
 
 The current build logs metadata to answer three questions:
 
@@ -183,11 +199,20 @@ believe the workflow. The framework's CopyBin step, which copied the built DLL s
 Program Files after each build, was removed when the framework was vendored;
 building here has no side effects outside `bin/`.
 
-There are no secrets in this repository. When the sync phase needs a Google
-client ID and secret for release builds, they'll come from GitHub Actions
-secrets, never from a committed file. For a desktop app Google itself notes
-that the client can't truly keep a secret, since it ships inside the DLL, but
-not scattering it around is still the right habit.
+There are no secrets in this repository. A release build takes its Google
+client ID and secret from its environment — GitHub Actions secrets named
+`GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET` — and MSBuild
+generates a git-ignored file from them; a build without them writes an empty
+stub over that file, so an ordinary build never inherits a release's identity
+through an incremental compile. For a desktop app Google itself notes that the
+client can't truly keep a secret, since it ships inside the DLL, but not
+scattering it around is still the right habit. The workflow snippet a release
+needs is in [`docs/google-application-id.md`](docs/google-application-id.md);
+the CI workflow that builds every push deliberately doesn't get those secrets.
+
+The tests run on Linux as well as in Windows CI, and they cover the Google
+layer against a simulated Google as well as the sync core. See
+[`tests/README.md`](tests/README.md).
 
 ## License and credit
 
