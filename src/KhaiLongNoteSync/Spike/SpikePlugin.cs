@@ -241,10 +241,8 @@ namespace KhaiLongNoteSync.Spike
         private static void LogBuffer(string reason, int view, int index, IntPtr bufferId,
                                       bool isVisible, IntPtr scintilla)
         {
-            long ret;
+            long ret = 0;
             string path = bufferId == IntPtr.Zero ? "" : NppApi.FullPathFromBufferId(bufferId, out ret);
-            if (bufferId == IntPtr.Zero)
-                ret = 0;
             int encoding = bufferId == IntPtr.Zero ? -1 : NppApi.BufferEncoding(bufferId);
             int format = bufferId == IntPtr.Zero ? -1 : NppApi.BufferFormat(bufferId);
             int lang = bufferId == IntPtr.Zero ? -1 : NppApi.BufferLangType(bufferId);
