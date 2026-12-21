@@ -500,6 +500,12 @@ riêng cho người bạn tin và người đó cần chẩn đoán sâu, bản 
 quan hệ giữa các đường dẫn đôi khi chính là manh mối. Dù gửi bản nào, bạn cũng
 mở ra xem trước một lượt; che tự động là lưới an toàn, không phải lời bảo đảm.
 
+Lệnh đó mở hộp thoại chọn nơi lưu chuẩn của Windows, mặc định ở thư mục
+Documents với tên file có ngày giờ điền sẵn, nên bạn không phải đi tìm trong
+AppData. Lưu xong, hộp thoại xác nhận có nút mở thư mục (Explorer mở ra và chọn
+sẵn file) và nút mở file. Nhật ký gốc vẫn ở thư mục cấu hình plugin như cũ; chỉ
+bản xuất mới do bạn chọn chỗ.
+
 Đừng bao giờ gửi kèm `session.xml` hay thư mục `backup` thật. Thư mục `backup`
 chứa nguyên văn các ghi chú chưa lưu của bạn. Nhật ký metadata là đủ cho mọi câu
 hỏi của spike.

@@ -30,7 +30,7 @@ namespace KhaiLongNoteSync.Spike
             "^new( [0-9]+)?(\\.[A-Za-z0-9]{1,10})?$",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-        public static string Export(string logPath, out int redacted, out int keptUntitled)
+        public static string Export(string logPath, string target, out int redacted, out int keptUntitled)
         {
             byte[] salt = new byte[16];
             using (var rng = new RNGCryptoServiceProvider())
@@ -58,16 +58,9 @@ namespace KhaiLongNoteSync.Spike
             redacted = redactedCount;
             keptUntitled = keptCount;
 
-            string dir = Path.GetDirectoryName(logPath);
-            string name = Path.GetFileNameWithoutExtension(logPath) + "-redacted.log";
-            string target = Path.Combine(dir, name);
-            int suffix = 2;
-            while (File.Exists(target))
-            {
-                target = Path.Combine(dir,
-                    Path.GetFileNameWithoutExtension(logPath) + "-redacted-" + suffix + ".log");
-                suffix++;
-            }
+            // The caller asks the user where this goes. An export buried in
+            // AppData with a long path in a message box is an export nobody
+            // finds, however correct its contents are.
             File.WriteAllLines(target, lines, new UTF8Encoding(false));
             return target;
         }

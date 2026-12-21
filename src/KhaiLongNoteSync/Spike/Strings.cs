@@ -57,6 +57,11 @@ namespace KhaiLongNoteSync.Spike
         /// <summary>Shown in the language the user just picked, never the old one.</summary>
         public string LanguageChanged;
         public string LanguageAutomaticChosen;
+        public string ExportDialogTitle;
+        public string ExportFilter;
+        public string ExportOpenFolder;
+        public string ExportOpenFile;
+        public string CloseButton;
     }
 
     /// <summary>
@@ -124,6 +129,11 @@ namespace KhaiLongNoteSync.Spike
         public static string ErrorPrefix { get { return _current.ErrorPrefix; } }
         public static string AboutText { get { return _current.AboutText; } }
         public static string TestFileContent { get { return _current.TestFileContent; } }
+        public static string ExportDialogTitle { get { return _current.ExportDialogTitle; } }
+        public static string ExportFilter { get { return _current.ExportFilter; } }
+        public static string ExportOpenFolder { get { return _current.ExportOpenFolder; } }
+        public static string ExportOpenFile { get { return _current.ExportOpenFile; } }
+        public static string CloseButton { get { return _current.CloseButton; } }
 
         // Notepad++ truncates a FuncItem name at 63 UTF-16 characters, so the
         // menu labels stay short in both languages.
@@ -187,7 +197,12 @@ namespace KhaiLongNoteSync.Spike
                 "The plugin will follow the Notepad++ interface language: Vietnamese when Notepad++ is in " +
                 "Vietnamese, English in every other case.\n\n" +
                 "Dialogs switch straight away. The menu itself was built when Notepad++ loaded the plugin, " +
-                "so its labels change the next time you start Notepad++."
+                "so its labels change the next time you start Notepad++.",
+            ExportDialogTitle = "Save the log with paths hidden",
+            ExportFilter = "Log files (*.log)|*.log|Text files (*.txt)|*.txt|All files (*.*)|*.*",
+            ExportOpenFolder = "Open folder",
+            ExportOpenFile = "Open file",
+            CloseButton = "Close"
         };
 
         private static readonly StringSet Vietnamese = new StringSet
@@ -250,7 +265,12 @@ namespace KhaiLongNoteSync.Spike
                 "Plugin sẽ theo ngôn ngữ giao diện của Notepad++: Notepad++ tiếng Việt thì plugin tiếng Việt, " +
                 "mọi trường hợp còn lại là tiếng Anh.\n\n" +
                 "Các hộp thoại đổi ngay. Riêng menu được dựng lúc Notepad++ nạp plugin, " +
-                "nên nhãn menu sẽ đổi ở lần khởi động Notepad++ kế tiếp."
+                "nên nhãn menu sẽ đổi ở lần khởi động Notepad++ kế tiếp.",
+            ExportDialogTitle = "Lưu nhật ký đã che đường dẫn",
+            ExportFilter = "File nhật ký (*.log)|*.log|File văn bản (*.txt)|*.txt|Mọi file (*.*)|*.*",
+            ExportOpenFolder = "Mở thư mục",
+            ExportOpenFile = "Mở file",
+            CloseButton = "Đóng"
         };
     }
 }

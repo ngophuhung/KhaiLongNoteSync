@@ -840,12 +840,31 @@ namespace KhaiLongNoteSync.Spike
             Guard("menu_export_redacted", delegate
             {
                 SpikeLog.Write("menu", "command", "export_redacted");
+                string target;
+                using (var dialog = new SaveFileDialog())
+                {
+                    dialog.Title = Strings.ExportDialogTitle;
+                    dialog.Filter = Strings.ExportFilter;
+                    dialog.DefaultExt = "log";
+                    dialog.AddExtension = true;
+                    dialog.OverwritePrompt = true;
+                    string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                    if (!string.IsNullOrEmpty(documents) && Directory.Exists(documents))
+                        dialog.InitialDirectory = documents;
+                    dialog.FileName = "KhaiLongNoteSync-log-" +
+                        DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-redacted.log";
+                    if (dialog.ShowDialog() != DialogResult.OK)
+                    {
+                        SpikeLog.Write("log_export_cancelled");
+                        return;
+                    }
+                    target = dialog.FileName;
+                }
                 int redacted, kept;
-                string target = LogRedactor.Export(SpikeLog.LogPath, out redacted, out kept);
+                LogRedactor.Export(SpikeLog.LogPath, target, out redacted, out kept);
                 SpikeLog.Write("log_exported_redacted",
                     "paths_redacted", redacted, "untitled_names_kept", kept, "path", target);
-                MessageBox.Show(Strings.ExportDonePrefix + target + Strings.ExportNote, Strings.Caption,
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ExportDoneDialog.Show(Strings.ExportDonePrefix + target + Strings.ExportNote, target);
             });
         }
 
