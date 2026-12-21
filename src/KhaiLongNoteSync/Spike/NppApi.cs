@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text;
 using Kbg.NppPluginNET.PluginInfrastructure;
 
@@ -159,6 +160,40 @@ namespace KhaiLongNoteSync.Spike
         public static int NppVersionRaw()
         {
             return Send(NppMsg.NPPM_GETNPPVERSION, 0, 0).ToInt32();
+        }
+
+        /// <summary>
+        /// NPPM_GETNATIVELANGFILENAME (Notepad++ 8.7 and later): the file name
+        /// of the localisation Notepad++ is showing, such as "english.xml" or
+        /// "vietnamese.xml", as an ANSI string. The manual says to call it
+        /// after NPPN_READY and to ask for the length first with a null buffer.
+        /// The menu is built before READY, though, so the spike asks at setInfo
+        /// as well and logs both answers raw; an empty answer, an older
+        /// Notepad++ that does not know the message, and English all end up in
+        /// the same safe place.
+        /// </summary>
+        public static string NativeLangFileName(out long lengthReturn, out long copyReturn)
+        {
+            copyReturn = 0;
+            IntPtr length = Win32.SendMessage(NppHandle, (uint)NppMsg.NPPM_GETNATIVELANGFILENAME,
+                IntPtr.Zero, IntPtr.Zero);
+            lengthReturn = length.ToInt64();
+            if (lengthReturn <= 0 || lengthReturn > 4096)
+                return "";
+            int size = (int)lengthReturn + 1;
+            IntPtr buffer = Marshal.AllocHGlobal(size);
+            try
+            {
+                for (int i = 0; i < size; i++)
+                    Marshal.WriteByte(buffer, i, 0);
+                copyReturn = Win32.SendMessage(NppHandle, (uint)NppMsg.NPPM_GETNATIVELANGFILENAME,
+                    new IntPtr(size), buffer).ToInt64();
+                return Marshal.PtrToStringAnsi(buffer) ?? "";
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+            }
         }
 
         public static int WindowsVersionRaw()

@@ -157,6 +157,9 @@ sau:
 - Lưu file thử bằng NPPM_SAVEFILE
 - Mở thư mục nhật ký
 - Xuất nhật ký đã che đường dẫn
+- Language / Ngôn ngữ: Automatic
+- Language / Ngôn ngữ: English
+- Language / Ngôn ngữ: Tiếng Việt
 - Về bản spike này
 
 Bạn bấm **Về bản spike này** để xem nó tự giới thiệu ra sao, rồi bấm **Mở thư mục
@@ -177,6 +180,23 @@ Notepad++ không, thư mục có bị lồng hai lớp không, DLL có còn bị
 không, và bạn có đang mở đúng bản Notepad++ mà mình vừa cài plugin vào không.
 Help → Debug Info liệt kê plugin đã nạp, nên nó phân biệt được "Notepad++ không
 thấy plugin" với "thấy nhưng nạp hỏng".
+
+### Ngôn ngữ của menu
+
+Mặc định plugin theo ngôn ngữ giao diện của Notepad++: Notepad++ tiếng Việt
+thì plugin tiếng Việt, mọi trường hợp còn lại là tiếng Anh, kể cả bản
+Notepad++ cũ không trả lời được câu hỏi đó. Nếu Notepad++ của bạn để tiếng
+Anh, menu plugin sẽ là tiếng Anh, với các mục kiểu "Add a test marker..." và
+"Export the log with paths hidden"; các bước dưới đây gọi tên lệnh bằng tiếng
+Việt, nên bạn cứ đổi ngôn ngữ trước cho dễ đối chiếu.
+
+Bạn đổi ở **Plugins → KhaiLongNoteSync → Language / Ngôn ngữ: Tiếng Việt**. Ba
+mục ngôn ngữ cố tình viết song ngữ và giống nhau ở cả hai bản, để người không
+đọc được menu hiện tại vẫn tìm thấy đường ra. Hộp thoại đổi ngay, còn nhãn menu
+đổi ở lần khởi động Notepad++ kế tiếp, vì menu được dựng một lần lúc nạp
+plugin. Nhật ký không đổi theo ngôn ngữ giao diện: tên sự kiện và khóa trường
+luôn là tiếng Anh ổn định.
+
 
 ---
 

@@ -139,6 +139,16 @@ tạo và lưu một file thử của chính spike, mở thư mục nhật ký, 
 nhật ký đã che đường dẫn file. Các lệnh về file thử chỉ chạm vào file do chính
 spike tạo ra.
 
+**Ngôn ngữ giao diện.** Mặc định plugin theo Notepad++: Notepad++ tiếng Việt thì
+plugin tiếng Việt, mọi trường hợp còn lại là tiếng Anh, kể cả bản Notepad++ cũ
+không trả lời được câu hỏi đó. Bạn cũng tự chọn được ở ba mục song ngữ
+**Language / Ngôn ngữ** cuối menu plugin, nơi mỗi ngôn ngữ tự gọi tên mình, nên
+không ai phải đọc được menu hiện tại mới tìm thấy đường ra. Hộp thoại đổi ngay,
+còn nhãn menu đổi ở lần khởi động Notepad++ kế tiếp vì menu được dựng lúc nạp
+plugin, và hộp thoại xác nhận sẽ nói rõ điều đó bằng chính ngôn ngữ bạn vừa
+chọn. Khóa trong nhật ký luôn là tiếng Anh ổn định bất kể bạn chọn gì, để nhật
+ký hai máy còn đối chiếu được với nhau.
+
 Nhật ký nằm ở `<thư mục cấu hình plugin>\KhaiLongNoteSync\spike-logs\`, tên
 dạng `spike-YYYYMMDD-HHmmss-pid<PID>.log`. Chúng chứa metadata, trong đó có
 đường dẫn của những file bạn đang mở. Bạn hãy đọc nhật ký trước khi gửi nó đi

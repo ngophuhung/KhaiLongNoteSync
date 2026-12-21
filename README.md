@@ -138,6 +138,17 @@ tab, create and save a spike-owned test file, open the log folder, and export
 a log with file paths redacted. The test-file commands only ever touch a file
 the spike itself created.
 
+**Interface language.** The plugin follows Notepad++ by default: a Vietnamese
+Notepad++ gets a Vietnamese plugin, and everything else gets English,
+including an older Notepad++ that can't answer the question. You can also pick
+for yourself under the bilingual **Language / Ngôn ngữ** items at the bottom of
+the plugin menu, where each language names itself, so nobody has to read the
+current menu to find their way out of it. Dialogs switch immediately; menu
+labels change the next time Notepad++ starts, because the menu is built when
+the plugin loads, and the confirmation dialog says so in the language you just
+chose. Log keys stay in stable English whatever you pick, so logs from two
+machines still line up.
+
 Logs land in `<plugin config folder>\KhaiLongNoteSync\spike-logs\`, named
 `spike-YYYYMMDD-HHmmss-pid<PID>.log`. They contain metadata, which includes
 the paths of files you have open. Read a log before you send it anywhere, and

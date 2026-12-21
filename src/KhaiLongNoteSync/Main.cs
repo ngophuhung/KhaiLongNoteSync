@@ -29,9 +29,20 @@ namespace Kbg.NppPluginNET
             PluginBase.SetCommand(7, Strings.MenuSeparator, null);
             PluginBase.SetCommand(8, Strings.MenuOpenLogFolder, SpikePlugin.CommandOpenLogFolder);
             PluginBase.SetCommand(9, Strings.MenuExportRedacted, SpikePlugin.CommandExportRedacted);
-            PluginBase.SetCommand(10, Strings.MenuAbout, SpikePlugin.CommandAbout);
+            PluginBase.SetCommand(10, Strings.MenuSeparator, null);
+            // Bilingual, and each language names itself. The framework's menu
+            // is flat, so there is no submenu to hide these in, which is just
+            // as well: nobody should have to go hunting for the way out.
+            PluginBase.SetCommand(11, Strings.MenuLanguageAutomatic, SpikePlugin.CommandLanguageAutomatic,
+                SpikePlugin.CurrentLanguagePreference == LanguagePreference.Automatic);
+            PluginBase.SetCommand(12, Strings.MenuLanguageEnglish, SpikePlugin.CommandLanguageEnglish,
+                SpikePlugin.CurrentLanguagePreference == LanguagePreference.English);
+            PluginBase.SetCommand(13, Strings.MenuLanguageVietnamese, SpikePlugin.CommandLanguageVietnamese,
+                SpikePlugin.CurrentLanguagePreference == LanguagePreference.Vietnamese);
+            PluginBase.SetCommand(14, Strings.MenuAbout, SpikePlugin.CommandAbout);
 
-            SpikeLog.Write("menu_initialised", "command_count", 11);
+            SpikeLog.Write("menu_initialised", "command_count", 15,
+                "ui_language", Strings.CurrentLanguage == UiLanguage.Vietnamese ? "vietnamese" : "english");
             SpikePlugin.SnapshotBuffers("command_menu_init");
         }
 

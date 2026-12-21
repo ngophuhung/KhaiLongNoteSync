@@ -29,6 +29,9 @@ namespace KhaiLongNoteSync.Spike
         private static string _testFilePath;
         private static int _markerCount;
         private static bool _readySeen;
+        private static LanguagePreference _languagePreference = LanguagePreference.Automatic;
+
+        public static LanguagePreference CurrentLanguagePreference { get { return _languagePreference; } }
         private static readonly DateTime StartedAt = DateTime.Now;
 
         // ---- lifecycle -----------------------------------------------------
@@ -55,6 +58,7 @@ namespace KhaiLongNoteSync.Spike
                 // the result and whether anything is actually there.
                 _configRoot = fellBack ? null : TwoLevelsUp(_pluginsConfigDir);
 
+                ResolveLanguage("setInfo");
                 SpikeLog.Write("spike_start",
                     "phase", "setInfo",
                     "plugins_config_fallback_to_temp", fellBack,
@@ -90,6 +94,180 @@ namespace KhaiLongNoteSync.Spike
                 return null;
             }
         }
+
+        // ---- interface language --------------------------------------------
+
+        private static string LanguageFilePath()
+        {
+            return Path.Combine(_pluginDir, "language.txt");
+        }
+
+        /// <summary>
+        /// Picks the interface language before the menu is built.
+        ///
+        /// The user's own choice wins. Otherwise the plugin follows
+        /// Notepad++: a Vietnamese localisation means Vietnamese, and every
+        /// other answer means English, including no answer at all, which is
+        /// what an older Notepad++ or a plain English install gives. English
+        /// is the fallback on purpose. A stranger who installs a public
+        /// plugin must always be able to read the way out.
+        /// </summary>
+        private static void ResolveLanguage(string phase)
+        {
+            string stored = "";
+            try
+            {
+                string path = LanguageFilePath();
+                if (File.Exists(path))
+                    stored = (File.ReadAllText(path) ?? "").Trim().ToLowerInvariant();
+            }
+            catch (Exception ex)
+            {
+                SpikeLog.WriteException("language_read_preference", ex);
+            }
+            _languagePreference =
+                stored == "english" ? LanguagePreference.English :
+                stored == "vietnamese" ? LanguagePreference.Vietnamese :
+                LanguagePreference.Automatic;
+
+            string nativeLang;
+            long lengthReturn, copyReturn;
+            UiLanguage automatic = AutomaticLanguage(out nativeLang, out lengthReturn, out copyReturn);
+            UiLanguage resolved =
+                _languagePreference == LanguagePreference.English ? UiLanguage.English :
+                _languagePreference == LanguagePreference.Vietnamese ? UiLanguage.Vietnamese :
+                automatic;
+            Strings.Use(resolved);
+
+            SpikeLog.WriteAlways("ui_language",
+                "phase", phase,
+                "preference", PreferenceName(_languagePreference),
+                "preference_stored_value", stored,
+                "native_lang_filename", nativeLang,
+                "native_lang_length_return", lengthReturn,
+                "native_lang_copy_return", copyReturn,
+                "automatic_would_choose", LanguageName(automatic),
+                "resolved", LanguageName(resolved),
+                "reason", _languagePreference == LanguagePreference.Automatic
+                    ? (automatic == UiLanguage.Vietnamese ? "notepadpp_is_vietnamese" : "notepadpp_not_vietnamese_or_unknown")
+                    : "user_choice");
+        }
+
+        private static UiLanguage AutomaticLanguage(out string nativeLang, out long lengthReturn, out long copyReturn)
+        {
+            nativeLang = "";
+            lengthReturn = 0;
+            copyReturn = 0;
+            try
+            {
+                nativeLang = NppApi.NativeLangFileName(out lengthReturn, out copyReturn) ?? "";
+            }
+            catch (Exception ex)
+            {
+                SpikeLog.WriteException("language_native_lang_filename", ex);
+                return UiLanguage.English;
+            }
+            // The shipped Vietnamese localisation is vietnamese.xml, and its
+            // Native-Langue filename attribute says the same thing.
+            string name = nativeLang.Trim().ToLowerInvariant();
+            return name == "vietnamese.xml" || name == "vietnamese"
+                ? UiLanguage.Vietnamese
+                : UiLanguage.English;
+        }
+
+        /// <summary>
+        /// Logs what the API says at a later moment, without changing the
+        /// menu. The manual recommends asking after NPPN_READY, while the
+        /// menu needs an answer at setInfo, so the spike records both and the
+        /// log settles whether the early answer can be trusted.
+        /// </summary>
+        private static void LogLanguageObserved(string phase)
+        {
+            try
+            {
+                string nativeLang;
+                long lengthReturn, copyReturn;
+                UiLanguage automatic = AutomaticLanguage(out nativeLang, out lengthReturn, out copyReturn);
+                SpikeLog.WriteAlways("ui_language_observed",
+                    "phase", phase,
+                    "native_lang_filename", nativeLang,
+                    "native_lang_length_return", lengthReturn,
+                    "native_lang_copy_return", copyReturn,
+                    "automatic_would_choose", LanguageName(automatic),
+                    "preference", PreferenceName(_languagePreference),
+                    "in_force", LanguageName(Strings.CurrentLanguage));
+            }
+            catch (Exception ex)
+            {
+                SpikeLog.WriteException("language_observed_" + phase, ex);
+            }
+        }
+
+        private static string LanguageName(UiLanguage language)
+        {
+            return language == UiLanguage.Vietnamese ? "vietnamese" : "english";
+        }
+
+        private static string PreferenceName(LanguagePreference preference)
+        {
+            return preference == LanguagePreference.English ? "english"
+                : preference == LanguagePreference.Vietnamese ? "vietnamese"
+                : "automatic";
+        }
+
+        public static void CommandLanguageAutomatic()
+        {
+            ChooseLanguage(LanguagePreference.Automatic);
+        }
+
+        public static void CommandLanguageEnglish()
+        {
+            ChooseLanguage(LanguagePreference.English);
+        }
+
+        public static void CommandLanguageVietnamese()
+        {
+            ChooseLanguage(LanguagePreference.Vietnamese);
+        }
+
+        private static void ChooseLanguage(LanguagePreference preference)
+        {
+            Guard("menu_language", delegate
+            {
+                Directory.CreateDirectory(_pluginDir);
+                File.WriteAllText(LanguageFilePath(), PreferenceName(preference) + "\n",
+                    new System.Text.UTF8Encoding(false));
+                _languagePreference = preference;
+
+                string nativeLang;
+                long lengthReturn, copyReturn;
+                UiLanguage automatic = AutomaticLanguage(out nativeLang, out lengthReturn, out copyReturn);
+                UiLanguage resolved =
+                    preference == LanguagePreference.English ? UiLanguage.English :
+                    preference == LanguagePreference.Vietnamese ? UiLanguage.Vietnamese :
+                    automatic;
+                Strings.Use(resolved);
+
+                SpikeLog.WriteAlways("ui_language_chosen",
+                    "preference", PreferenceName(preference),
+                    "native_lang_filename", nativeLang,
+                    "native_lang_length_return", lengthReturn,
+                    "native_lang_copy_return", copyReturn,
+                    "resolved", LanguageName(resolved),
+                    "menu_rebuilt_on_restart", true);
+
+                // The confirmation speaks the language just chosen. Telling
+                // someone in the language they are escaping that they need a
+                // restart would be its own small joke.
+                StringSet chosen = Strings.For(resolved);
+                MessageBox.Show(
+                    preference == LanguagePreference.Automatic
+                        ? chosen.LanguageAutomaticChosen
+                        : chosen.LanguageChanged,
+                    chosen.Caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            });
+        }
+
 
         public static void CleanUp()
         {
@@ -384,11 +562,16 @@ namespace KhaiLongNoteSync.Spike
             if (code == (uint)NppMsg.NPPN_READY)
             {
                 _readySeen = true;
+                LogLanguageObserved("ready");
                 LogEnvironment("ready");
                 SnapshotBuffers("ready");
                 if (_watcher != null)
                     _watcher.SnapshotNow("ready");
                 return;
+            }
+            if (code == (uint)NppMsg.NPPN_NATIVELANGCHANGED)
+            {
+                LogLanguageObserved("native_lang_changed");
             }
             if (code == (uint)NppMsg.NPPN_DARKMODECHANGED || code == (uint)NppMsg.NPPN_WORDSTYLESUPDATED)
             {
