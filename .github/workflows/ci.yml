@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Nothing here needs to write to the repository.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Pinned, not windows-latest. Newer images have been reported to lack the
+    # .NET Framework 4.8 Developer Pack, and the IL-rewriting package this
+    # project depends on has been still for years, so a future MSBuild that
+    # breaks it would have nobody upstream to fix it. A deliberate upgrade
+    # later is fine; a silent one is not.
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Release, Debug]
+        platform: [x64, x86]
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v6
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v3.0.0
+
+      - name: Restore
+        run: msbuild KhaiLongNoteSync.sln /t:Restore /p:Configuration=${{ matrix.configuration }} /p:Platform=${{ matrix.platform }} /verbosity:minimal
+
+      - name: Build ${{ matrix.configuration }} ${{ matrix.platform }}
+        run: msbuild KhaiLongNoteSync.sln /p:Configuration=${{ matrix.configuration }} /p:Platform=${{ matrix.platform }} /m /verbosity:minimal
+
+      - name: Check the DLL exists and report its size
+        shell: pwsh
+        run: |
+          $dll = "src/KhaiLongNoteSync/bin/${{ matrix.configuration }}-${{ matrix.platform }}/KhaiLongNoteSync.dll"
+          if (-not (Test-Path $dll)) {
+            Write-Host "Missing $dll. What the build actually produced:"
+            Get-ChildItem -Recurse src/KhaiLongNoteSync/bin -ErrorAction SilentlyContinue |
+              Select-Object -ExpandProperty FullName
+            throw "Build reported success but $dll is not there."
+          }
+          $item = Get-Item $dll
+          if ($item.Length -lt 10240) {
+            throw "$dll is only $($item.Length) bytes, which is too small to be the real plugin."
+          }
+          Write-Host ("{0}  {1:N0} bytes  SHA256 {2}" -f $dll, $item.Length, (Get-FileHash $dll -Algorithm SHA256).Hash)
+
+      # Notepad++ wants plugins\KhaiLongNoteSync\KhaiLongNoteSync.dll, so the
+      # artifact already has that shape and can be unzipped straight into the
+      # plugins folder.
+      - name: Stage the plugin folder
+        if: matrix.configuration == 'Release'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path staging/KhaiLongNoteSync | Out-Null
+          Copy-Item "src/KhaiLongNoteSync/bin/Release-${{ matrix.platform }}/KhaiLongNoteSync.dll" staging/KhaiLongNoteSync/
+          Copy-Item LICENSE, NOTICE staging/KhaiLongNoteSync/
+          Get-ChildItem -Recurse staging | Select-Object FullName, Length
+
+      - name: Upload the spike
+        if: matrix.configuration == 'Release'
+        uses: actions/upload-artifact@v7
+        with:
+          name: KhaiLongNoteSync-spike-${{ matrix.platform }}
+          path: staging/
+          if-no-files-found: error
