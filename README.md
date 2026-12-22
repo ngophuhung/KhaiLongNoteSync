@@ -2,7 +2,7 @@
 
 *Tiếng Việt: [README.vi.md](README.vi.md)*
 
-> **Status: tab sync is wired up, and it hasn't met a real Google account yet.**
+> **Status: tab sync is wired up, and a real Google sign-in has succeeded.**
 >
 > All three pieces now exist. The sync core decides what two machines owe
 > each other, the Google layer signs you in through your system browser and
@@ -12,12 +12,12 @@
 > without stealing your caret. A status panel shows every note, every
 > conflict and everything that needs a human to look at it.
 >
-> Here is the part that matters before you trust it with anything: none of
-> this has run against a real account on two real machines. The logic that
-> can lose a note is covered by 155 automated tests, and the plugin builds
-> clean in CI, but the docking panel has never docked in a live Notepad++ and
-> the first real sign-in may still teach us something. Try it with a harmless
-> note first. Don't adopt a screen full of old drafts on the first run.
+> Here is the part that matters before you trust it with anything: a real
+> sign-in against a real Google account succeeded on 2026-12-22, consent
+> screen and all, but syncing between two real machines is still being
+> verified. The logic that can lose a note is covered by 157 automated
+> tests, and the plugin builds clean in CI. Try it with a harmless note
+> first. Don't adopt a screen full of old drafts on the first run.
 >
 > Two safety properties are worth knowing up front. Until you sign in, the
 > plugin doesn't touch a single tab. And tabs that were already open when
@@ -53,7 +53,10 @@ promising a release date.
   per-application folder (`appDataFolder`) and nothing else. It cannot see
   the rest of your Drive — not your documents, not your photos, not even the
   names of your files. That's something you can verify yourself on Google's
-  consent screen, rather than something you have to take my word for. The
+  consent screen, rather than something you have to take my word for. On that
+  screen, tick the box "See, create, and delete its own configuration data in
+  your Google Drive": Google lets you finish signing in without it, but then
+  syncing cannot work, and the plugin will say so and ask you to sign in again. The
   trade-off is real too: hidden notes don't show up in Drive on the web or on
   your phone, so the design includes a full local copy on every machine, an
   export-everything command. Periodic backups are still on the list, not in
@@ -274,7 +277,7 @@ or endorsed by them, or by Google.
 
 ## Contributing
 
-Right now the most useful contribution isn't code. It's a spike log from a
+Right now the most useful contribution isn't code. It's a diagnostic log from a
 real Windows machine, especially if your setup is unusual: portable install,
 a custom `-settingsDir`, cloud settings turned on, a second Notepad++ window,
 dark mode, tabs with names that didn't come from a file. Tell me your Notepad++

@@ -143,11 +143,11 @@ namespace KhaiLongNoteSync.Spike
             MenuSnapshot = "Log tab and session state now",
             MenuToggleLogging = "Turn logging on or off",
             MenuNewTestTab = "New empty test tab, set UTF-8 without BOM",
-            MenuCreateTestFile = "Create and open the spike test file",
+            MenuCreateTestFile = "Create and open the diagnostic test file",
             MenuSaveTestFile = "Save the test file with NPPM_SAVEFILE",
             MenuOpenLogFolder = "Open the log folder",
             MenuExportRedacted = "Export the log with paths hidden",
-            MenuAbout = "About this spike",
+            MenuAbout = "About KhaiLongNoteSync",
 
             MarkerTitle = "Add a test marker",
             MarkerPrompt = "Marker label (written to the log):",
@@ -155,16 +155,16 @@ namespace KhaiLongNoteSync.Spike
             MarkerCancel = "Cancel",
             MarkerDefaultPrefix = "marker ",
 
-            Caption = "KhaiLongNoteSync (logging spike)",
+            Caption = "KhaiLongNoteSync",
             LoggingOn = "Logging is on.",
             LoggingOff = "Logging is off. The plugin won't write anything else until you turn it back on.",
             SnapshotDone = "Tab and session state written to the log.",
             TestFileNotCreated =
                 "There is no test file in this session yet.\n\n" +
-                "Choose \"Create and open the spike test file\" first, then use this save command. " +
+                "Choose \"Create and open the diagnostic test file\" first, then use this save command. " +
                 "The save command only ever touches that test file; it never saves one of your tabs.",
             TestFileSavedPrefix = "Called NPPM_SAVEFILE for the test file:\n",
-            TestFileOpenedPrefix = "Opened the spike test file:\n",
+            TestFileOpenedPrefix = "Opened the diagnostic test file:\n",
             TestTabCreated =
                 "Created an empty test tab and asked for UTF-8 without BOM on that tab alone.\n" +
                 "The encoding before and after is in the log.",
@@ -172,23 +172,22 @@ namespace KhaiLongNoteSync.Spike
             ExportNote =
                 "\n\nEvery path became a short hash plus its file extension; \"new\" tab names stay as they are. " +
                 "Open it and have a look before you send it anywhere.",
-            ErrorPrefix = "The spike hit an error (it's in the log, and Notepad++ is fine):\n",
+            ErrorPrefix = "KhaiLongNoteSync hit an error (it's in the log, and Notepad++ is fine):\n",
 
             AboutText =
-                "KhaiLongNoteSync — a logging-only spike.\n\n" +
-                "This build doesn't sync anything yet, doesn't read tab text, " +
-                "and doesn't read session.xml or any backup file. The Google commands in the menu can " +
-                "sign you in and list the plugin's hidden Drive folder to count what's in it; that check " +
-                "only reads, and no note is uploaded. The logging side records metadata only: the order of " +
-                "notifications, buffer ids, tab paths, encodings, and how often session.xml and the backup folder change.\n\n" +
-                "It never edits, saves, closes or opens one of your tabs. The test commands in the menu touch " +
-                "only the spike's own test tab and test file, and only when you click them.\n\n" +
-                "Logs live in the plugin config folder, under KhaiLongNoteSync\\spike-logs. " +
-                "Before sharing one, use \"Export the log with paths hidden\".",
+                "KhaiLongNoteSync — unsaved note tabs that follow you between machines.\n\n" +
+                "Signed in, a new note tab with text becomes a synced note in the plugin's hidden " +
+                "Drive folder; tabs already open at startup are never adopted quietly and wait for " +
+                "the adoption dialog. Conflicts keep both versions, closing a tab deletes nothing, " +
+                "and the sync panel shows every note and everything that needs a person.\n\n" +
+                "The detailed diagnostic log is off by default. When you turn it on it records " +
+                "metadata and sync outcomes, never note text. Logs live in the plugin config folder, " +
+                "under KhaiLongNoteSync\\spike-logs. Before sharing one, use \"Export the log with " +
+                "paths hidden\".",
 
             TestFileContent =
-                "KhaiLongNoteSync spike test file.\n" +
-                "Edit it freely while testing; the spike never reads this file's contents.\n" +
+                "KhaiLongNoteSync diagnostic test file.\n" +
+                "Edit it freely while testing; the diagnostic log never reads this file's contents.\n" +
                 "Some accented text to work with: đồng bộ ghi chú, đường dẫn, mốc test.\n",
 
             LanguageChanged =
@@ -213,11 +212,11 @@ namespace KhaiLongNoteSync.Spike
             MenuSnapshot = "Chụp trạng thái tab và session ngay",
             MenuToggleLogging = "Bật/tắt ghi nhật ký",
             MenuNewTestTab = "Tạo tab thử trống, đặt UTF-8 không BOM",
-            MenuCreateTestFile = "Tạo và mở file thử của spike",
+            MenuCreateTestFile = "Tạo và mở file thử chẩn đoán",
             MenuSaveTestFile = "Lưu file thử bằng NPPM_SAVEFILE",
             MenuOpenLogFolder = "Mở thư mục nhật ký",
             MenuExportRedacted = "Xuất nhật ký đã che đường dẫn",
-            MenuAbout = "Về bản spike này",
+            MenuAbout = "Về KhaiLongNoteSync",
 
             MarkerTitle = "Đánh dấu mốc test",
             MarkerPrompt = "Nhãn mốc (sẽ ghi vào nhật ký):",
@@ -225,16 +224,16 @@ namespace KhaiLongNoteSync.Spike
             MarkerCancel = "Hủy",
             MarkerDefaultPrefix = "mốc ",
 
-            Caption = "KhaiLongNoteSync (spike ghi nhật ký)",
+            Caption = "KhaiLongNoteSync",
             LoggingOn = "Đã bật ghi nhật ký.",
             LoggingOff = "Đã tắt ghi nhật ký. Plugin không ghi gì thêm cho tới khi bạn bật lại.",
             SnapshotDone = "Đã chụp trạng thái tab và session vào nhật ký.",
             TestFileNotCreated =
                 "Chưa có file thử trong phiên này.\n\n" +
-                "Hãy bấm \"Tạo và mở file thử của spike\" trước, rồi mới dùng lệnh lưu này. " +
+                "Hãy bấm \"Tạo và mở file thử chẩn đoán\" trước, rồi mới dùng lệnh lưu này. " +
                 "Lệnh lưu chỉ đụng đúng file thử đó, không bao giờ lưu tab của bạn.",
             TestFileSavedPrefix = "Đã gọi NPPM_SAVEFILE cho file thử:\n",
-            TestFileOpenedPrefix = "Đã mở file thử của spike:\n",
+            TestFileOpenedPrefix = "Đã mở file thử chẩn đoán:\n",
             TestTabCreated =
                 "Đã tạo một tab thử trống và yêu cầu đặt UTF-8 không BOM cho riêng tab đó.\n" +
                 "Encoding trước và sau đã ghi vào nhật ký.",
@@ -242,23 +241,21 @@ namespace KhaiLongNoteSync.Spike
             ExportNote =
                 "\n\nMọi đường dẫn thành mã băm ngắn kèm đuôi file; tên tab \"new\" được giữ nguyên. " +
                 "Hãy mở xem lại trước khi gửi đi đâu.",
-            ErrorPrefix = "Spike gặp lỗi (đã ghi vào nhật ký, Notepad++ không sao):\n",
+            ErrorPrefix = "KhaiLongNoteSync gặp lỗi (đã ghi vào nhật ký, Notepad++ không sao):\n",
 
             AboutText =
-                "KhaiLongNoteSync — bản spike chỉ ghi nhật ký.\n\n" +
-                "Bản này chưa đồng bộ gì cả, không đọc nội dung tab, " +
-                "không đọc session.xml hay file backup. Các lệnh Google trong menu đăng nhập được và " +
-                "liệt kê được vùng ẩn của plugin trên Drive để đếm xem trong đó có gì; lượt kiểm tra đó " +
-                "chỉ đọc, không ghi chú nào được tải lên. Phần nhật ký chỉ ghi metadata: thứ tự thông báo, " +
-                "mã buffer, đường dẫn tab, encoding, và nhịp đổi của session.xml/backup.\n\n" +
-                "Nó không tự sửa, lưu, đóng hay mở tab của bạn. Các lệnh thử trong menu chỉ đụng " +
-                "tab thử và file thử của chính spike, và chỉ khi bạn tự bấm.\n\n" +
-                "Nhật ký nằm trong thư mục cấu hình plugin, mục KhaiLongNoteSync\\spike-logs. " +
-                "Trước khi chia sẻ, hãy dùng \"Xuất nhật ký đã che đường dẫn\".",
+                "KhaiLongNoteSync — tab ghi chú chưa lưu đi theo bạn giữa các máy.\n\n" +
+                "Khi đã đăng nhập, tab ghi chú mới có chữ sẽ thành ghi chú đồng bộ trong vùng ẩn của " +
+                "plugin trên Drive; tab đã mở sẵn lúc khởi động không bao giờ bị nhận nuôi âm thầm và " +
+                "chờ hộp thoại nhận nuôi. Xung đột giữ cả hai bản, đóng tab không xóa gì cả, và panel " +
+                "đồng bộ hiện mọi ghi chú cùng mọi việc cần một con người quyết.\n\n" +
+                "Nhật ký chẩn đoán chi tiết tắt mặc định. Khi bạn bật, nó ghi metadata và kết quả đồng " +
+                "bộ, không bao giờ ghi nội dung ghi chú. Nhật ký nằm trong thư mục cấu hình plugin, mục " +
+                "KhaiLongNoteSync\\spike-logs. Trước khi chia sẻ, hãy dùng \"Xuất nhật ký đã che đường dẫn\".",
 
             TestFileContent =
-                "File thử của spike KhaiLongNoteSync.\n" +
-                "Bạn sửa thoải mái để test; spike không đọc nội dung file này.\n" +
+                "File thử chẩn đoán của KhaiLongNoteSync.\n" +
+                "Bạn sửa thoải mái để test; nhật ký chẩn đoán không đọc nội dung file này.\n" +
                 "Tiếng Việt có dấu: đồng bộ ghi chú, đường dẫn, mốc test.\n",
 
             LanguageChanged =

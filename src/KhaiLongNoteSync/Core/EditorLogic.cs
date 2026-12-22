@@ -685,6 +685,54 @@ namespace KhaiLongNoteSync.Core
         /// orphan backups - live tabs in view and tab order, orphans by name.
         /// Null lists count as empty.
         /// </summary>
+        /// <summary>
+        /// A candidate's identity across restarts. Buffer ids die with the
+        /// process and tab names repeat, so a candidate with a backup file
+        /// is that file, and a live tab without one is its name, size and
+        /// first line together. Editing such a tab changes its key and it
+        /// may be offered again; that is the safe direction to be wrong in.
+        /// </summary>
+        public static string AdoptionDecisionKey(AdoptionCandidate candidate)
+        {
+            if (candidate == null) return "";
+            if (!string.IsNullOrEmpty(candidate.BackupPath))
+                return "backup:" + NormalizeWindowsPath(candidate.BackupPath).ToLowerInvariant();
+            string preview = candidate.Preview ?? "";
+            return "live:" + (candidate.TabName ?? "") + "|" + candidate.Bytes + "|" +
+                   CoreUtil.ContentHash(System.Text.Encoding.UTF8.GetBytes(preview));
+        }
+
+        /// <summary>
+        /// When the adoption dialog may open by itself. Decided candidates
+        /// (adopted or deliberately left unticked) never prompt again.
+        /// Deferred ones stay quiet until a candidate the user has not seen
+        /// appears; then only the undecided part is offered.
+        /// </summary>
+        public static List<AdoptionCandidate> AdoptionToPrompt(
+            List<AdoptionCandidate> candidates, ICollection<string> decided,
+            ICollection<string> deferred)
+        {
+            var result = new List<AdoptionCandidate>();
+            bool fresh = false;
+            foreach (AdoptionCandidate candidate in candidates ?? new List<AdoptionCandidate>())
+            {
+                string key = AdoptionDecisionKey(candidate);
+                if (decided != null && decided.Contains(key)) continue;
+                result.Add(candidate);
+                if (deferred == null || !deferred.Contains(key)) fresh = true;
+            }
+            return fresh ? result : new List<AdoptionCandidate>();
+        }
+
+        public static int AdoptionUndecidedCount(
+            List<AdoptionCandidate> candidates, ICollection<string> decided)
+        {
+            int count = 0;
+            foreach (AdoptionCandidate candidate in candidates ?? new List<AdoptionCandidate>())
+                if (decided == null || !decided.Contains(AdoptionDecisionKey(candidate))) count++;
+            return count;
+        }
+
         public static List<AdoptionCandidate> BuildAdoptionCandidates(
             List<LiveTabInfo> live, List<SessionTab> session, List<BackupFileInfo> backups)
         {

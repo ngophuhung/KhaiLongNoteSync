@@ -82,6 +82,9 @@ namespace KhaiLongNoteSync.Ui
         /// <summary>The sign-in itself, shared with the diagnostic. True when this machine ends up signed in.</summary>
         private static bool SignIn(Context context)
         {
+            if (MessageBox.Show(GoogleStrings.SignInTickReminder, GoogleStrings.Caption,
+                    MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK)
+                return false;
             var signIn = new GoogleSignIn(context.Auth);
             WorkingDialog.Outcome outcome = WorkingDialog.Run(
                 GoogleStrings.SignInTitle, GoogleStrings.SignInWaiting, true,
@@ -91,6 +94,13 @@ namespace KhaiLongNoteSync.Ui
                 });
             if (outcome.Error != null)
             {
+                var remote = outcome.Error as RemoteStoreException;
+                if (remote != null && GoogleOAuth.IsDrivePermissionProblem(remote.Code) &&
+                    MessageBox.Show(GoogleStrings.DescribeError(remote.Code, null) + "\n\n" +
+                                    GoogleStrings.SignInAgainNow,
+                        GoogleStrings.Caption, MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning) == DialogResult.Yes)
+                    return SignIn(context);
                 Report("google_sign_in", outcome.Error);
                 return false;
             }
@@ -99,9 +109,13 @@ namespace KhaiLongNoteSync.Ui
             // is something people attach to bug reports.
             SpikeLog.Write("google_sign_in", "result", "signed_in",
                 "client_source", context.Client.Credentials.Source);
-            Editor.TabSyncController.OnAccountChanged();
-            MessageBox.Show(GoogleStrings.SignedInAs(info.Email ?? context.Session.Email),
-                GoogleStrings.Caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            // Signing in is not the goal; syncing is. Run it now and let the
+            // sync summary say what moved, what waits and what needs a
+            // person, with a button into the panel. The generic box is only
+            // the fallback when no sync could start here.
+            if (!Editor.TabSyncController.OnAccountChanged(true))
+                MessageBox.Show(GoogleStrings.SignedInAs(info.Email ?? context.Session.Email),
+                    GoogleStrings.Caption, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return true;
         }
 
@@ -121,7 +135,10 @@ namespace KhaiLongNoteSync.Ui
             {
                 Context context = Build();
                 if (!RequireClient(context)) return;
-                if (context.Session.IsSignedIn) { ok = true; return; }
+                if (context.Session.IsSignedIn &&
+                    !GoogleOAuth.IsDrivePermissionProblem(Editor.TabSyncController.LastErrorCode) &&
+                    !GoogleOAuth.IsDrivePermissionProblem(context.Session.RejectedCode))
+                { ok = true; return; }
                 ok = SignIn(context);
             });
             return ok;
@@ -148,7 +165,13 @@ namespace KhaiLongNoteSync.Ui
                     : GoogleStrings.StatusSignedOut);
                 if (context.Session.ProblemCode != null && !context.Session.IsSignedIn)
                     lines.Add(GoogleStrings.DescribeError(context.Session.ProblemCode, null));
-                if (context.Session.RejectedCode != null) lines.Add(GoogleStrings.StatusRejected);
+                if (GoogleOAuth.IsDrivePermissionProblem(context.Session.RejectedCode) ||
+                    GoogleOAuth.IsDrivePermissionProblem(Editor.TabSyncController.LastErrorCode))
+                    lines.Add(GoogleStrings.DescribeError(
+                        GoogleOAuth.IsDrivePermissionProblem(context.Session.RejectedCode)
+                            ? context.Session.RejectedCode
+                            : Editor.TabSyncController.LastErrorCode, null));
+                else if (context.Session.RejectedCode != null) lines.Add(GoogleStrings.StatusRejected);
                 lines.Add(context.Settings.LoadChanges() != null
                     ? GoogleStrings.StatusChangesKnown : GoogleStrings.StatusChangesUnknown);
                 lines.Add(SyncStrings.DescribeRunStatus(Editor.TabSyncController.LastRunStatus, Editor.TabSyncController.LastErrorCode));

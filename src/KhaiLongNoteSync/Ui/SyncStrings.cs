@@ -832,6 +832,14 @@ namespace KhaiLongNoteSync.Ui
                                 "Kết nối tới Google đứt giữa chừng. Thứ gì đang đi dở thì vẫn nằm trong hàng đợi, " +
                                 "và lượt liệt kê sau sẽ phân định nó đã tới nơi chưa.");
                 case Codes.RunAuthRequired:
+                    if (Google.GoogleOAuth.IsDrivePermissionProblem(errorCode))
+                        return Pick("Syncing is stopped: the Google tick box for the plugin's own hidden " +
+                                    "folder wasn't ticked. Press \"Sign in again\" and tick " +
+                                    "\"See, create, and delete its own configuration data in your Google " +
+                                    "Drive\". Nothing has been deleted.",
+                                    "Đồng bộ đang dừng: ô tích của Google cho vùng ẩn của chính plugin chưa " +
+                                    "được tích. Bạn bấm \"Đăng nhập lại\" và tích ô \"See, create, and delete " +
+                                    "its own configuration data in your Google Drive\" nhé. Chưa có gì bị xóa cả.");
                     return Pick("Google wants you to sign in again. Nothing has been deleted, here or in Drive.",
                                 "Google muốn bạn đăng nhập lại. Chưa có gì bị xóa cả, ở đây hay trong Drive.");
                 case Codes.RunQuota:
@@ -1232,6 +1240,8 @@ namespace KhaiLongNoteSync.Ui
         public static string ButtonSyncNow { get { return Pick("Sync now", "Đồng bộ ngay"); } }
         public static string ButtonSyncing { get { return Pick("Syncing...", "Đang đồng bộ..."); } }
         public static string ButtonSignIn { get { return Pick("Sign in with Google...", "Đăng nhập bằng Google..."); } }
+        public static string ButtonSignInAgain { get { return Pick("Sign in again...", "Đăng nhập lại..."); } }
+        public static string ButtonOpenPanel { get { return Pick("Open the sync panel", "Mở panel đồng bộ"); } }
         public static string ButtonAdopt { get { return Pick("Adopt old tabs...", "Nhận nuôi tab cũ..."); } }
         public static string ButtonExport { get { return Pick("Export everything...", "Xuất toàn bộ..."); } }
         public static string ButtonRefresh { get { return Pick("Refresh", "Làm mới"); } }
@@ -1480,6 +1490,12 @@ namespace KhaiLongNoteSync.Ui
         public static string NoBackupYet { get { return Pick("no backup yet", "chưa có backup"); } }
         public static string EmptyPreview { get { return Pick("(no readable first line)", "(không có dòng đầu đọc được)"); } }
 
+        public static string PanelAdoptionWaiting(int count)
+        {
+            return Pick(count + (count == 1 ? " old unsaved tab is" : " old unsaved tabs are") +
+                        " still waiting for your adoption decision.",
+                        "Còn " + count + " tab chưa lưu cũ đang chờ bạn quyết định nhận nuôi.");
+        }
         public static string ButtonSelectAll { get { return Pick("Tick everything", "Tích tất cả"); } }
         public static string ButtonSelectNone { get { return Pick("Untick everything", "Bỏ tích tất cả"); } }
         public static string ButtonSelectSuggested { get { return Pick("Back to the suggested ticks", "Về lại phần tích gợi ý"); } }

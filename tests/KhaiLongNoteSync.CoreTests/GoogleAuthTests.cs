@@ -29,6 +29,7 @@ namespace KhaiLongNoteSync.CoreTests
             T.Test("google auth: a favicon is not a sign-in, and the wait goes on", FaviconFirst);
             T.Test("google auth: waiting ends on cancel and on timeout, with different codes", CancelAndTimeout);
             T.Test("google auth: unticking the Drive permission is caught at sign-in", DrivePermissionUnticked);
+            T.Test("google auth: a refresh that lost the Drive permission stops syncing by name", RefreshPermissionLost);
             T.Test("google auth: a sign-in without a refresh token is not stored", NoRefreshToken);
             T.Test("google auth: the access token lives in memory and refreshes before it runs out", AccessTokenCache);
             T.Test("google auth: a rejected refresh token needs a person, once", InvalidGrant);
@@ -306,6 +307,45 @@ namespace KhaiLongNoteSync.CoreTests
                 f.Auth.ExchangeCode(f.Client, "invented-code", "http://127.0.0.1:1/", "verifier");
             }, "consent without Drive");
             T.Equal("auth-drive-permission-not-granted", ex.Code, "named precisely");
+            T.False(f.Session.IsSignedIn, "not stored as signed in");
+            T.False(File.Exists(Path.Combine(f.Settings.DirectoryPath, "account.bin")),
+                "the refresh token was not stored as ready");
+
+            // No scope list at all is not evidence the box was ticked, and a
+            // look-alike scope is not the hidden-folder permission.
+            foreach (string scope in new[] { "", "openid",
+                         "openid " + GoogleOAuth.DriveAppDataScope + ".readonly" })
+            {
+                var g = new GoogleFixture(false);
+                string granted = scope;
+                g.TokenHandler = delegate
+                {
+                    return G.Token(G.AccessToken(1), G.RefreshToken(1), 3600, granted);
+                };
+                T.Equal("auth-drive-permission-not-granted",
+                    T.Throws<RemoteStoreException>(delegate
+                    {
+                        g.Auth.ExchangeCode(g.Client, "invented-code", "http://127.0.0.1:1/", "verifier");
+                    }, "scope [" + granted + "]").Code, "missing or look-alike scope refused");
+            }
+            T.True(GoogleOAuth.HasDriveAppDataScope(GoogleOAuth.Scopes), "the real grant passes");
+            T.False(GoogleOAuth.HasDriveAppDataScope(null), "no list, no pass");
+        }
+
+        private static void RefreshPermissionLost()
+        {
+            var f = new GoogleFixture(true);
+            f.TokenHandler = delegate
+            {
+                return G.Token(G.AccessToken(1), G.RefreshToken(2), 3600,
+                    "openid " + GoogleOAuth.EmailScope);
+            };
+            RemoteStoreException ex = T.Throws<RemoteStoreException>(
+                delegate { f.Session.GetAccessToken(); }, "grant lost the hidden folder");
+            T.Equal("auth-drive-permission-not-granted", ex.Code, "named, not a generic Drive error");
+            T.Equal(RemoteErrorKind.Authentication, ex.Kind, "a person must sign in again");
+            T.Equal("auth-drive-permission-not-granted", f.Session.RejectedCode,
+                "the panel and status can name it without asking Google again");
         }
 
         private static void NoRefreshToken()

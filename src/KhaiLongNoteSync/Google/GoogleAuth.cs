@@ -44,6 +44,27 @@ namespace KhaiLongNoteSync.Google
         public const string Scopes = "openid " + EmailScope + " " + DriveAppDataScope;
 
         /// <summary>
+        /// True only when the granted scope list carries the hidden-folder
+        /// permission as a whole token. A substring check would accept a
+        /// look-alike scope, and a missing scope list is not evidence the
+        /// box was ticked.
+        /// </summary>
+        public static bool HasDriveAppDataScope(string grantedScope)
+        {
+            if (string.IsNullOrEmpty(grantedScope)) return false;
+            foreach (string scope in grantedScope.Split(new[] { ' ', '\t', '\r', '\n' },
+                         StringSplitOptions.RemoveEmptyEntries))
+                if (scope == DriveAppDataScope) return true;
+            return false;
+        }
+
+        public static bool IsDrivePermissionProblem(string code)
+        {
+            return code == "auth-drive-permission-not-granted" ||
+                   code == "auth-insufficient-permission";
+        }
+
+        /// <summary>
         /// The sign-in URL.
         ///
         /// <c>access_type=offline</c> is what asks for a refresh token at all,
@@ -199,8 +220,7 @@ namespace KhaiLongNoteSync.Google
             // permission and still finish. That sign-in looks successful and
             // then fails at the first Drive call, so it is better caught here,
             // where the interface can say exactly which box to tick.
-            if (!string.IsNullOrEmpty(token.Scope) &&
-                token.Scope.IndexOf(GoogleOAuth.DriveAppDataScope, StringComparison.Ordinal) < 0)
+            if (!GoogleOAuth.HasDriveAppDataScope(token.Scope))
                 throw new RemoteStoreException(RemoteErrorKind.Authentication,
                     "auth-drive-permission-not-granted",
                     "The Drive permission was not granted.");
@@ -219,7 +239,16 @@ namespace KhaiLongNoteSync.Google
                     "application/x-www-form-urlencoded");
             HttpResponseData response = SendWithRetry(request);
             if (!response.IsSuccess) throw TokenError(response);
-            return ReadToken(response);
+            TokenResponse token = ReadToken(response);
+            // A refresh answer may omit the scope list when nothing changed;
+            // when it does list scopes and the hidden folder is not among
+            // them, the grant no longer covers syncing and must say so.
+            if (!string.IsNullOrEmpty(token.Scope) &&
+                !GoogleOAuth.HasDriveAppDataScope(token.Scope))
+                throw new RemoteStoreException(RemoteErrorKind.Authentication,
+                    "auth-drive-permission-not-granted",
+                    "The Drive permission was not granted.");
+            return token;
         }
 
         public GoogleAccountInfo GetUserInfo(string accessToken)

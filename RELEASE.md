@@ -53,6 +53,13 @@ ones that were scanned, whatever the file name says.
 
 ## Release history
 
+### 0.1.3.0 — awaiting VirusTotal scan
+
+CI artifacts for this version still need their VirusTotal scan before the
+release is announced: upload the exact x64 and x86 zips, then record each
+SHA-256 and result link here. Until then this version is not a published
+release, whatever the artifacts are called.
+
 ### 0.1.2.0 — scanned 2026-12-22
 
 CI run 9 artifacts, scanned on VirusTotal on 2026-12-22. Both files came

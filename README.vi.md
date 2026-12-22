@@ -2,7 +2,7 @@
 
 *English: [README.md](README.md)*
 
-> **Trạng thái: đồng bộ tab đã nối xong, và nó chưa gặp tài khoản Google thật lần nào.**
+> **Trạng thái: đồng bộ tab đã nối xong, và đã đăng nhập Google thật thành công.**
 >
 > Cả ba phần giờ đều có mặt. Lõi đồng bộ quyết định hai máy nợ nhau những gì,
 > lớp Google đăng nhập qua trình duyệt hệ thống của bạn và nói chuyện với vùng
@@ -12,12 +12,12 @@
 > con trỏ của bạn. Một panel trạng thái hiện mọi ghi chú, mọi xung đột và mọi
 > thứ cần một con người nhìn qua.
 >
-> Đây là phần quan trọng trước khi bạn tin nó với bất cứ thứ gì: chưa phần nào
-> trong số này chạy với tài khoản thật trên hai máy thật. Logic có thể làm mất
-> ghi chú được phủ bởi 142 test tự động, và plugin build sạch trong CI, nhưng
-> panel chưa từng dock vào một Notepad++ đang sống, còn lần đăng nhập thật đầu
-> tiên vẫn có thể dạy mình điều gì đó. Hãy thử bằng một ghi chú vô hại trước.
-> Đừng nhận nuôi cả một màn hình tab nháp cũ ngay ở vòng đầu.
+> Đây là phần quan trọng trước khi bạn tin nó với bất cứ thứ gì: lần đăng
+> nhập thật vào tài khoản Google thật đã thành công ngày 22/12/2026, qua cả
+> màn hình đồng ý, nhưng đồng bộ giữa hai máy thật vẫn đang được kiểm chứng.
+> Logic có thể làm mất ghi chú được phủ bởi 157 test tự động, và plugin build
+> sạch trong CI. Hãy thử bằng một ghi chú vô hại trước. Đừng nhận nuôi cả một
+> màn hình tab nháp cũ ngay ở vòng đầu.
 >
 > Hai tính chất an toàn đáng biết trước. Chưa đăng nhập thì plugin không đụng
 > vào tab nào cả. Và tab đã mở sẵn lúc Notepad++ khởi động không bao giờ được
@@ -53,7 +53,10 @@ hứa ngày phát hành.
   dụng (`appDataFolder`) và không hơn. Plugin không thấy được phần còn lại của
   Drive của bạn — không tài liệu, không ảnh, kể cả tên file cũng không. Đó là
   điều bạn tự kiểm chứng được ngay trên màn hình đồng ý của Google, chứ không
-  phải điều bạn phải tin lời mình. Mặt trái cũng có thật: ghi chú ẩn không
+  phải điều bạn phải tin lời mình. Trên màn hình đó, bạn tích ô "See, create,
+  and delete its own configuration data in your Google Drive" nhé: Google cho
+  đăng nhập xong mà không tích ô đó, nhưng khi ấy đồng bộ không chạy được, và
+  plugin sẽ nói rõ rồi mời bạn đăng nhập lại. Mặt trái cũng có thật: ghi chú ẩn không
   hiện trong Drive trên web hay trên điện thoại, nên thiết kế gồm bản cục bộ
   đầy đủ trên từng máy, lệnh xuất toàn bộ. Sao lưu định kỳ vẫn nằm trong danh sách việc, chưa có trong bản dựng. Ẩn cũng không
   có nghĩa là mã hóa; mã hóa bản trên đám mây thuộc giai đoạn sau, và thiết kế
@@ -115,8 +118,8 @@ vùng ẩn trống. Thiết kế coi đúng lần chuyển nhà có chủ ý đ�
 nhà, thay vì hiểu nhầm vùng trống thành "mọi thứ đã bị xóa", và lõi đồng bộ
 đã từ chối hành động trên một vùng ẩn trống khi không có ý định đã được ghi
 lại. Nhưng chính bước chuyển nhà thì chưa dựng, và hộp thoại cài đặt nói rõ
-điều đó chứ không giả vờ là có. Bản này chưa đồng bộ gì cả, nên hôm nay cũng
-chưa có gì để chuyển.
+điều đó chứ không giả vờ là có, nên hãy cân nhắc kỹ trước khi đổi mã định
+danh trên một máy đang giữ ghi chú thật.
 
 Hai điều liên quan đáng nói rõ:
 
@@ -235,7 +238,7 @@ họ bảo chứng, và cũng không liên kết với Google.
 
 ## Đóng góp
 
-Lúc này đóng góp hữu ích nhất không phải là mã. Đó là một file nhật ký spike từ
+Lúc này đóng góp hữu ích nhất không phải là mã. Đó là một file nhật ký chẩn đoán từ
 một máy Windows thật, nhất là nếu cách cài đặt của bạn hơi khác thường: bản
 portable, `-settingsDir` riêng, cloud settings đang bật, cửa sổ Notepad++ thứ
 hai, chế độ tối, những tab mang tên không đến từ file nào. Bạn cho mình biết

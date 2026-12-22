@@ -406,6 +406,58 @@ namespace KhaiLongNoteSync.CoreTests
             // Adoption
             // --------------------------------------------------------------
 
+            T.Test("adoption prompt: first sign-in asks, later stays quiet, new tabs ask again", delegate
+            {
+                var first = EditorLogic.BuildAdoptionCandidates(
+                    new List<LiveTabInfo> { Live(11, "new 1", 0, 0) },
+                    new List<SessionTab> { Row("new 1", 0, 0, BackupDir + "\\new 1@2026") },
+                    new List<BackupFileInfo> { Backup("new 1@2026") });
+                var decided = new HashSet<string>();
+                var deferred = new HashSet<string>();
+
+                // First sign-in with old tabs: the dialog opens by itself.
+                T.Equal(1, EditorLogic.AdoptionToPrompt(first, decided, deferred).Count,
+                    "undecided old tabs prompt after sign-in");
+                T.Equal(1, EditorLogic.AdoptionUndecidedCount(first, decided), "panel count");
+
+                // "Later" is remembered: no nagging at the next start.
+                deferred.Add(EditorLogic.AdoptionDecisionKey(first[0]));
+                T.Equal(0, EditorLogic.AdoptionToPrompt(first, decided, deferred).Count,
+                    "deferred stays quiet");
+                T.Equal(1, EditorLogic.AdoptionUndecidedCount(first, decided),
+                    "but the panel still counts it as waiting");
+
+                // A new old tab appears: only the undecided part is offered,
+                // which includes the deferred one the user can now settle too.
+                var later = EditorLogic.BuildAdoptionCandidates(
+                    new List<LiveTabInfo> { Live(11, "new 1", 0, 0), Live(12, "new 2", 0, 1) },
+                    new List<SessionTab>
+                    {
+                        Row("new 1", 0, 0, BackupDir + "\\new 1@2026"),
+                        Row("new 2", 0, 1, BackupDir + "\\new 2@2026"),
+                    },
+                    new List<BackupFileInfo> { Backup("new 1@2026"), Backup("new 2@2026") });
+                T.Equal(2, EditorLogic.AdoptionToPrompt(later, decided, deferred).Count,
+                    "a fresh candidate reopens the question");
+
+                // Decided, adopted or deliberately skipped: never again.
+                foreach (AdoptionCandidate candidate in later)
+                    decided.Add(EditorLogic.AdoptionDecisionKey(candidate));
+                T.Equal(0, EditorLogic.AdoptionToPrompt(later, decided, deferred).Count,
+                    "decided never prompts again");
+                T.Equal(0, EditorLogic.AdoptionUndecidedCount(later, decided), "nothing waiting");
+
+                // The decision key survives a restart: a new buffer id for
+                // the same backup file is the same candidate.
+                var restarted = EditorLogic.BuildAdoptionCandidates(
+                    new List<LiveTabInfo> { Live(99, "new 1", 0, 0) },
+                    new List<SessionTab> { Row("new 1", 0, 0, BackupDir + "\\new 1@2026") },
+                    new List<BackupFileInfo> { Backup("new 1@2026") });
+                T.Equal(EditorLogic.AdoptionDecisionKey(first[0]),
+                    EditorLogic.AdoptionDecisionKey(restarted[0]),
+                    "same backup file, same decision");
+            });
+
             T.Test("adoption: a tab the session can name joins its backup and starts ticked", delegate
             {
                 var list = EditorLogic.BuildAdoptionCandidates(

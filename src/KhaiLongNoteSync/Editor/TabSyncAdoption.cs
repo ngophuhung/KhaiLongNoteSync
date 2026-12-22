@@ -31,13 +31,27 @@ namespace KhaiLongNoteSync.Editor
     {
         public static void AdoptInteractive()
         {
+            AdoptInteractive(false);
+        }
+
+        /// <summary>
+        /// After a sign-in (or the first sync of a session), offer the old
+        /// tabs nobody has decided about yet, without making the user find
+        /// the menu item. Deferred candidates stay quiet; a candidate that
+        /// appears later reopens the question for the undecided part only.
+        /// </summary>
+        private static void MaybeAutoAdopt()
+        {
+            if (_readOnly || !SignedIn()) return;
+            AdoptInteractive(true);
+        }
+
+        private static void AdoptInteractive(bool automatic)
+        {
             if (!Writable()) return;
-            if (!SignedIn()) { Info(SyncStrings.SignInFirstForAdopt); return; }
+            if (!SignedIn()) { if (!automatic) Info(SyncStrings.SignInFirstForAdopt); return; }
             try
             {
-                string backupFolder;
-                if (!BackupSession(out backupFolder)) return;
-
                 List<AdoptionCandidate> candidates = ScanCandidates();
                 candidates.RemoveAll(delegate(AdoptionCandidate c)
                 {
@@ -46,10 +60,41 @@ namespace KhaiLongNoteSync.Editor
                     // list stops being one.
                     return c.HasLiveTab && c.Bytes == 0;
                 });
-                if (candidates.Count == 0) { Info(SyncStrings.AdoptNone); return; }
+                HashSet<string> decided, deferred;
+                LoadAdoptionDecisions(out decided, out deferred);
+                _adoptionWaiting = EditorLogic.AdoptionUndecidedCount(candidates, decided);
+                SyncPanel.RefreshPanel();
+                List<AdoptionCandidate> shown = automatic
+                    ? EditorLogic.AdoptionToPrompt(candidates, decided, deferred)
+                    : candidates;
+                if (shown.Count == 0)
+                {
+                    if (!automatic) Info(SyncStrings.AdoptNone);
+                    return;
+                }
 
-                List<AdoptionCandidate> chosen = SyncDialogs.AskAdoption(candidates, backupFolder);
-                if (chosen == null) return;
+                string backupFolder;
+                if (!BackupSession(out backupFolder)) return;
+
+                List<AdoptionCandidate> chosen = SyncDialogs.AskAdoption(shown, backupFolder);
+                if (chosen == null)
+                {
+                    // "Later" is remembered, so the dialog does not nag at
+                    // every start. The panel keeps the count and the button.
+                    foreach (AdoptionCandidate candidate in shown)
+                        deferred.Add(EditorLogic.AdoptionDecisionKey(candidate));
+                    SaveAdoptionDecisions(decided, deferred);
+                    SyncPanel.RefreshPanel();
+                    return;
+                }
+
+                foreach (AdoptionCandidate candidate in shown)
+                {
+                    string key = EditorLogic.AdoptionDecisionKey(candidate);
+                    decided.Add(key);
+                    deferred.Remove(key);
+                }
+                SaveAdoptionDecisions(decided, deferred);
 
                 int adopted = 0;
                 var problems = new List<string>();
@@ -72,10 +117,13 @@ namespace KhaiLongNoteSync.Editor
                     if (wasCurrent != 0) NppEditor.Activate(wasCurrent);
                 }
                 RefreshOpenNotes();
-                SpikeLog.Write("sync_adoption", "candidates", candidates.Count,
+                _adoptionWaiting = EditorLogic.AdoptionUndecidedCount(candidates, decided) - adopted;
+                if (_adoptionWaiting < 0) _adoptionWaiting = 0;
+                SpikeLog.Write("sync_adoption", "candidates", shown.Count,
                     "chosen", chosen.Count, "adopted", adopted,
-                    "skipped", candidates.Count - chosen.Count, "problems", problems.Count);
-                SyncDialogs.ShowAdoptionResult(adopted, candidates.Count - chosen.Count,
+                    "skipped", shown.Count - chosen.Count, "problems", problems.Count,
+                    "automatic", automatic);
+                SyncDialogs.ShowAdoptionResult(adopted, shown.Count - chosen.Count,
                     problems, backupFolder);
                 SyncPanel.RefreshPanel();
                 // Sync last, and through the ordinary run, so the secret guard
@@ -86,8 +134,45 @@ namespace KhaiLongNoteSync.Editor
             catch (Exception ex)
             {
                 SpikeLog.WriteException("sync_adoption", ex);
-                Info(Strings.ErrorPrefix + ex.Message);
+                if (!automatic) Info(Strings.ErrorPrefix + ex.Message);
             }
+        }
+
+        private static string AdoptionDecisionsPath
+        {
+            get { return Path.Combine(_pluginDir, "adoption-decisions.json"); }
+        }
+
+        private static void LoadAdoptionDecisions(out HashSet<string> decided,
+            out HashSet<string> deferred)
+        {
+            decided = new HashSet<string>();
+            deferred = new HashSet<string>();
+            try
+            {
+                if (!File.Exists(AdoptionDecisionsPath)) return;
+                Dictionary<string, object> obj = Json.ParseObject(
+                    File.ReadAllText(AdoptionDecisionsPath, Encoding.UTF8));
+                foreach (string key in Json.GetStringList(obj, "decided")) decided.Add(key);
+                foreach (string key in Json.GetStringList(obj, "deferred")) deferred.Add(key);
+            }
+            catch (Exception ex) { SpikeLog.WriteException("sync_adoption_decisions_load", ex); }
+        }
+
+        private static void SaveAdoptionDecisions(HashSet<string> decided, HashSet<string> deferred)
+        {
+            try
+            {
+                LocalStore.WriteAtomicText(AdoptionDecisionsPath, Json.StringifyPretty(
+                    new Dictionary<string, object>
+                    {
+                        { "decided", new List<object>(new List<string>(decided).ConvertAll(
+                            delegate(string s) { return (object)s; })) },
+                        { "deferred", new List<object>(new List<string>(deferred).ConvertAll(
+                            delegate(string s) { return (object)s; })) },
+                    }));
+            }
+            catch (Exception ex) { SpikeLog.WriteException("sync_adoption_decisions_save", ex); }
         }
 
         /// <summary>

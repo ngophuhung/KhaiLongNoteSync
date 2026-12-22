@@ -129,7 +129,7 @@ namespace KhaiLongNoteSync.Ui
 
                 var chosenLabel = UiLayout.Wrapped("");
                 Button adopt = UiLayout.Button("");
-                Button cancel = UiLayout.Button(SyncStrings.ButtonCancel);
+                Button cancel = UiLayout.Button(SyncStrings.ButtonLater);
                 Button all = UiLayout.Button(SyncStrings.ButtonSelectAll);
                 Button none = UiLayout.Button(SyncStrings.ButtonSelectNone);
                 Button suggested = UiLayout.Button(SyncStrings.ButtonSelectSuggested);
@@ -462,7 +462,7 @@ namespace KhaiLongNoteSync.Ui
         /// can't be resized and gives up its text only through Ctrl+C folklore,
         /// which is a poor way to hand over a sync summary with counts in it.
         /// </summary>
-        public static void ShowReport(string title, string body, bool warning)
+        public static void ShowReport(string title, string body, bool warning, bool offerPanel = false)
         {
             using (var form = UiLayout.Dialog(string.IsNullOrEmpty(title) ? SyncStrings.Caption : title, 620, 440))
             {
@@ -471,6 +471,13 @@ namespace KhaiLongNoteSync.Ui
                 text.BackColor = SystemColors.Window;
                 Button close = UiLayout.Button(SyncStrings.ButtonClose);
                 close.Click += delegate { form.DialogResult = DialogResult.OK; form.Close(); };
+                Button openPanel = UiLayout.Button(SyncStrings.ButtonOpenPanel);
+                openPanel.Click += delegate
+                {
+                    form.DialogResult = DialogResult.OK;
+                    form.Close();
+                    SyncPanel.ShowPanel();
+                };
 
                 var root = UiLayout.Stack();
                 root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
@@ -485,7 +492,8 @@ namespace KhaiLongNoteSync.Ui
                     root.Controls.Add(withIcon, 0, 0);
                 }
                 else root.Controls.Add(text, 0, 0);
-                root.Controls.Add(UiLayout.Row(true, close), 0, 1);
+                root.Controls.Add(offerPanel ? UiLayout.Row(true, openPanel, close)
+                                             : UiLayout.Row(true, close), 0, 1);
                 form.Controls.Add(root);
                 form.AcceptButton = close;
                 form.CancelButton = close;

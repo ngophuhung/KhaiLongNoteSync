@@ -620,8 +620,13 @@ namespace KhaiLongNoteSync.CoreTests
 
             var g = new GoogleFixture(true);
             g.Handler = delegate { return G.DriveError(403, "insufficientPermissions"); };
-            T.Equal("auth-insufficient-permission", T.Throws<RemoteStoreException>(
-                delegate { g.Drive.DeleteRevision("x"); }, "permission withdrawn").Code, "reported");
+            RemoteStoreException denied = T.Throws<RemoteStoreException>(
+                delegate { g.Drive.DeleteRevision("x"); }, "permission withdrawn");
+            T.Equal("auth-insufficient-permission", denied.Code,
+                "403 insufficientPermissions becomes the tick-box message, not a raw code");
+            T.Equal(RemoteErrorKind.Authentication, denied.Kind, "signing in again is the fix");
+            T.True(GoogleOAuth.IsDrivePermissionProblem(denied.Code),
+                "the panel offers sign-in again for this code");
         }
 
         private static void NotJson()

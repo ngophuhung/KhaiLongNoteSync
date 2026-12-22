@@ -542,6 +542,8 @@ namespace KhaiLongNoteSync.Ui
                 if (_snapshot.RemoteRevisionCount > 0 || _snapshot.KnownRevisionCount > 0)
                     status.Add(SyncStrings.PanelRemoteCounts(_snapshot.RemoteRevisionCount,
                         _snapshot.KnownRevisionCount));
+                if (_snapshot.AdoptionWaiting > 0)
+                    status.Add(SyncStrings.PanelAdoptionWaiting(_snapshot.AdoptionWaiting));
                 if (_snapshot.ReadOnlyInstance) status.Add(SyncStrings.PanelReadOnly);
                 _status.Text = string.Join(" ", status.ToArray());
 
@@ -556,12 +558,19 @@ namespace KhaiLongNoteSync.Ui
                 _syncNow.Enabled = writable && !_snapshot.Syncing;
                 _syncNow.Text = _snapshot.Syncing ? SyncStrings.ButtonSyncing : SyncStrings.ButtonSyncNow;
                 _adopt.Enabled = writable;
+                _adopt.Text = _snapshot.AdoptionWaiting > 0
+                    ? SyncStrings.ButtonAdopt + " (" + _snapshot.AdoptionWaiting + ")"
+                    : SyncStrings.ButtonAdopt;
                 _handleHalt.Enabled = writable;
                 // Exporting and signing in stay available in a read-only
                 // window. One only reads, and the other is how somebody gets
                 // out of the state the panel is describing.
                 _export.Enabled = true;
-                _signIn.Visible = !_snapshot.SignedIn;
+                bool permissionProblem =
+                    Google.GoogleOAuth.IsDrivePermissionProblem(_snapshot.ErrorCode);
+                _signIn.Visible = !_snapshot.SignedIn || permissionProblem;
+                _signIn.Text = _snapshot.SignedIn
+                    ? SyncStrings.ButtonSignInAgain : SyncStrings.ButtonSignIn;
                 _signIn.Enabled = true;
 
                 _notesPage.Text = SyncStrings.WithCount(SyncStrings.TabNotes, _snapshot.Rows.Count);

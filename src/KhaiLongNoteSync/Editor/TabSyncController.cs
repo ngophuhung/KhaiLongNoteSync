@@ -38,6 +38,7 @@ namespace KhaiLongNoteSync.Editor
         public bool Syncing;
         public bool ReadOnlyInstance;
         public string HaltDetail;
+        public int AdoptionWaiting;
     }
 
     /// <summary>
@@ -92,6 +93,8 @@ namespace KhaiLongNoteSync.Editor
         private static Mutex _ownerMutex;
         private static bool _ownerMutexHeld;
         private static System.Windows.Forms.Timer _timer;
+        private static int _adoptionWaiting;
+        private static bool _adoptionCheckedThisSession;
         private static Control _uiMarshaller;
         private static bool _prepared;
         private static bool _initialised;
@@ -332,14 +335,27 @@ namespace KhaiLongNoteSync.Editor
 
         public static void OnAccountChanged()
         {
+            OnAccountChanged(false);
+        }
+
+        /// <summary>
+        /// A fresh sign-in syncs at once and reports what it found, because
+        /// "signed in" alone leaves the user to guess whether anything moved
+        /// and to go hunting for a check command. The report is the sync
+        /// summary itself, with a button into the panel.
+        /// </summary>
+        public static bool OnAccountChanged(bool reportResult)
+        {
             _google = null;
             _haltShownFor = null;
+            bool started = false;
             if (_ready && !_readOnly && SignedIn())
             {
                 _nextPollUtc = DateTime.UtcNow.AddSeconds(20);
-                StartSync(false, "account-changed");
+                started = StartSync(reportResult, reportResult ? "sign-in" : "account-changed");
             }
             SyncPanel.RefreshPanel();
+            return started;
         }
 
         private static bool SignedIn()
@@ -786,18 +802,18 @@ namespace KhaiLongNoteSync.Editor
             _nextPollUtc = DateTime.UtcNow.AddSeconds(Math.Max(20, seconds));
         }
 
-        public static void StartSync(bool interactive, string reason)
+        public static bool StartSync(bool interactive, string reason)
         {
-            if (_local == null || _readOnly) return;
+            if (_local == null || _readOnly) return false;
             if (_syncing)
             {
                 if (interactive) Info(SyncStrings.SyncAlreadyRunning);
-                return;
+                return false;
             }
             if (!SignedIn())
             {
                 if (interactive) Info(SyncStrings.NotSignedInBody);
-                return;
+                return false;
             }
             // Every open note saved by path first, background ones included.
             // This is the net under Replace All and under any notification
@@ -818,6 +834,7 @@ namespace KhaiLongNoteSync.Editor
             }));
             thread.IsBackground = true;
             thread.Start();
+            return true;
         }
 
         private static void FinishSync(SyncReport report, Exception failure, bool interactive, string reason)
@@ -859,12 +876,27 @@ namespace KhaiLongNoteSync.Editor
                 SyncPanel.ShowPanel(); // visible, not modal: the choice can wait, the fact cannot
             }
             if (interactive)
-                SyncDialogs.ShowReport(SyncStrings.Caption,
-                    SyncStrings.SyncSummary(report.Status, report.ErrorCode, report.Pushed,
-                        report.Pulled, report.Conflicts, report.Blocked, report.Queued,
-                        report.ReviewItems.Count, report.DeletedApplied),
+            {
+                string body = SyncStrings.SyncSummary(report.Status, report.ErrorCode, report.Pushed,
+                    report.Pulled, report.Conflicts, report.Blocked, report.Queued,
+                    report.ReviewItems.Count, report.DeletedApplied);
+                if (reason == "sign-in")
+                {
+                    GoogleCommands.Context context = Google();
+                    string email = context.Session == null ? null : context.Session.Email;
+                    if (!string.IsNullOrEmpty(email))
+                        body = GoogleStrings.SignedInShort(email) + "\n\n" + body;
+                }
+                SyncDialogs.ShowReport(SyncStrings.Caption, body,
                     report.Status != Codes.RunCompleted || report.Conflicts > 0 ||
-                    report.Blocked > 0 || report.ReviewItems.Count > 0);
+                    report.Blocked > 0 || report.ReviewItems.Count > 0, true);
+            }
+            if (!_adoptionCheckedThisSession && report.Status == Codes.RunCompleted &&
+                (reason == "sign-in" || reason == "periodic-full" || reason == "account-changed"))
+            {
+                _adoptionCheckedThisSession = true;
+                MaybeAutoAdopt();
+            }
         }
 
         /// <summary>Notes that just arrived open as tabs, and the caret goes back where it was.</summary>
@@ -1027,7 +1059,14 @@ namespace KhaiLongNoteSync.Editor
                 snapshot.HasClient = context.Client.HasCredentials;
                 snapshot.SignedIn = context.Session != null && context.Session.IsSignedIn;
                 snapshot.AccountEmail = context.Session == null ? null : context.Session.Email;
+                if (context.Session != null &&
+                    GoogleOAuth.IsDrivePermissionProblem(context.Session.RejectedCode))
+                {
+                    snapshot.RunStatus = Codes.RunAuthRequired;
+                    snapshot.ErrorCode = context.Session.RejectedCode;
+                }
                 snapshot.MachineName = _machine.MachineName;
+                snapshot.AdoptionWaiting = _adoptionWaiting;
                 snapshot.LastSyncUtc = _lastSyncUtc;
                 if (_lastReport != null)
                 {
@@ -1147,9 +1186,8 @@ namespace KhaiLongNoteSync.Editor
             if (!SignedIn())
             {
                 if (MessageBox.Show(SyncStrings.NotSignedInBody, SyncStrings.NotSignedInTitle,
-                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes &&
-                    GoogleCommands.SignInInteractive())
-                    OnAccountChanged();
+                        MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+                    GoogleCommands.SignInInteractive();
                 return;
             }
             StartSync(true, "manual");
@@ -1157,7 +1195,7 @@ namespace KhaiLongNoteSync.Editor
 
         public static void SignInInteractive()
         {
-            if (GoogleCommands.SignInInteractive()) OnAccountChanged();
+            GoogleCommands.SignInInteractive();
         }
 
         public static void CommandNewNote()

@@ -116,6 +116,26 @@ namespace KhaiLongNoteSync.Ui
                     "Cửa sổ này tự đóng khi Google quay về. Plugin không bao giờ thấy mật khẩu của bạn.");
             }
         }
+        public static string SignInTickReminder
+        {
+            get
+            {
+                return Pick(
+                    "Google's next page has a tick box for \"See, create, and delete its own " +
+                    "configuration data in your Google Drive\". Please tick it: without that box " +
+                    "the sign-in finishes but syncing cannot work. It only covers the plugin's own " +
+                    "hidden folder, nothing else in your Drive.\n\nContinue to Google?",
+                    "Trang tiếp theo của Google có một ô tích ghi \"See, create, and delete its own " +
+                    "configuration data in your Google Drive\". Bạn tích ô đó nhé: không tích thì " +
+                    "đăng nhập vẫn xong nhưng đồng bộ không chạy được. Ô đó chỉ phủ vùng ẩn của chính " +
+                    "plugin, không đụng gì khác trong Drive của bạn.\n\nTiếp tục sang Google chứ?");
+            }
+        }
+        public static string SignInAgainNow
+        {
+            get { return Pick("Sign in again now, and tick that box this time?",
+                              "Bạn đăng nhập lại ngay bây giờ, lần này tích ô đó nhé?"); }
+        }
         public static string DiagnosticTitle
         {
             get { return Pick("Checking the hidden folder", "Đang kiểm tra vùng ẩn"); }
@@ -159,12 +179,20 @@ namespace KhaiLongNoteSync.Ui
             return Pick(
                 "Signed in as " + email + ".\n\n" +
                 "The plugin can reach one hidden application folder in that account's Drive and " +
-                "nothing else there. Tab syncing isn't wired up yet in this build, so nothing has " +
-                "been uploaded; \"Check the hidden Drive folder\" will show you what the folder holds.",
+                "nothing else there. Tab syncing is on: a new note tab with text becomes a synced " +
+                "note, while tabs that were already open wait for the adoption dialog and are never " +
+                "adopted quietly. The sync panel shows every note and anything that needs you.",
                 "Đã đăng nhập bằng " + email + ".\n\n" +
                 "Plugin chỉ với tới được một vùng ẩn của ứng dụng trong Drive của tài khoản đó, ngoài ra " +
-                "không thấy gì khác. Bản này chưa nối phần đồng bộ tab, nên chưa có gì được tải lên cả; " +
-                "mục \"Kiểm tra vùng ẩn trên Drive\" sẽ cho bạn thấy trong đó đang có gì.");
+                "không thấy gì khác. Đồng bộ tab đã bật: tab ghi chú mới có chữ sẽ thành ghi chú đồng bộ, " +
+                "còn tab đã mở sẵn thì chờ hộp thoại nhận nuôi và không bao giờ bị nhận nuôi âm thầm. " +
+                "Panel đồng bộ hiện mọi ghi chú và mọi việc cần bạn quyết.");
+        }
+
+        public static string SignedInShort(string email)
+        {
+            return Pick("Signed in as " + email + ". The first sync has just run:",
+                        "Đã đăng nhập bằng " + email + ". Lượt đồng bộ đầu tiên vừa chạy xong:");
         }
 
         public static string NotSignedInYet
@@ -230,16 +258,6 @@ namespace KhaiLongNoteSync.Ui
             {
                 return Pick("There's no changes-feed position yet. The first full listing takes one.",
                             "Chưa có mốc trong luồng thay đổi. Lần liệt kê đầy đủ đầu tiên sẽ lấy một mốc.");
-            }
-        }
-        public static string StatusSyncNotWired
-        {
-            get
-            {
-                return Pick("Tab syncing isn't connected in this build. The sync core and the Google " +
-                            "layer are both here and tested, but no tab is read, uploaded or changed yet.",
-                            "Bản này chưa nối phần đồng bộ tab. Lõi đồng bộ và lớp Google đều đã có và đã " +
-                            "có test, nhưng chưa tab nào được đọc, tải lên hay sửa cả.");
             }
         }
 
@@ -541,12 +559,16 @@ namespace KhaiLongNoteSync.Ui
                                 "Bạn đã đóng trang đồng ý của Google hoặc chọn không ở đó, nên plugin chưa lưu gì " +
                                 "cả. Đó là một câu trả lời hoàn toàn tử tế; khi nào muốn thì mục menu vẫn ở đây."); break;
                 case "auth-drive-permission-not-granted":
-                    text = Pick("The sign-in finished, but the Drive permission wasn't ticked, so the plugin " +
-                                "still can't reach its hidden folder. Sign in again and leave that box ticked — " +
-                                "it's the narrow permission that only covers the plugin's own folder.",
-                                "Việc đăng nhập đã xong, nhưng ô quyền Drive chưa được tích, nên plugin vẫn chưa với " +
-                                "tới được vùng ẩn của nó. Bạn đăng nhập lại và để nguyên ô đó nhé — đó là quyền hẹp, " +
-                                "chỉ phủ đúng vùng ẩn của chính plugin."); break;
+                    text = Pick("You signed in, but the tick box for \"See, create, and delete its own " +
+                                "configuration data in your Google Drive\" wasn't ticked, so this machine is " +
+                                "not signed in for syncing and nothing was stored as ready. Sign in again and " +
+                                "tick that box — it only covers the plugin's own hidden folder, nothing else " +
+                                "in your Drive. Your notes are untouched.",
+                                "Bạn đã đăng nhập, nhưng ô tích \"See, create, and delete its own configuration " +
+                                "data in your Google Drive\" chưa được tích, nên máy này chưa được coi là đã " +
+                                "đăng nhập để đồng bộ và plugin không lưu nó như thể đã sẵn sàng. Bạn đăng nhập " +
+                                "lại và tích ô đó nhé — ô đó chỉ phủ vùng ẩn của chính plugin, không đụng gì " +
+                                "khác trong Drive. Ghi chú của bạn không bị đụng tới."); break;
                 case "auth-sign-in-cancelled":
                     text = Pick("Cancelled. Nothing was stored.", "Đã hủy. Plugin chưa lưu gì cả."); break;
                 case "auth-sign-in-timed-out":
@@ -570,10 +592,15 @@ namespace KhaiLongNoteSync.Ui
                                 "nhập, nên plugin không lưu nó. Thường thì gỡ ứng dụng ở phần quyền truy cập của bên " +
                                 "thứ ba trong tài khoản Google rồi đăng nhập lại là xong."); break;
                 case "auth-insufficient-permission":
-                    text = Pick("Google says this sign-in doesn't carry the Drive permission any more. Signing " +
-                                "in again and consenting will restore it.",
-                                "Google nói lần đăng nhập này không còn mang quyền Drive nữa. Đăng nhập lại và đồng ý " +
-                                "lại sẽ khôi phục nó."); break;
+                    text = Pick("Google refused because this sign-in doesn't carry the hidden-folder " +
+                                "permission — the tick box for \"See, create, and delete its own configuration " +
+                                "data in your Google Drive\" was left unticked, or the permission was withdrawn. " +
+                                "Syncing is stopped until you sign in again and tick that box; it only covers " +
+                                "the plugin's own hidden folder. Nothing has been deleted.",
+                                "Google từ chối vì lần đăng nhập này không mang quyền vùng ẩn — ô tích \"See, " +
+                                "create, and delete its own configuration data in your Google Drive\" đã bị để " +
+                                "trống, hoặc quyền đã bị rút. Đồng bộ đang dừng cho tới khi bạn đăng nhập lại và " +
+                                "tích ô đó; ô đó chỉ phủ vùng ẩn của chính plugin. Chưa có gì bị xóa cả."); break;
                 case "network-unreachable":
                     text = Pick("Google couldn't be reached at all. If this is a work machine, the two addresses " +
                                 "that need to get through the proxy are accounts.google.com and www.googleapis.com — " +
