@@ -14,7 +14,7 @@
 >
 > Here is the part that matters before you trust it with anything: none of
 > this has run against a real account on two real machines. The logic that
-> can lose a note is covered by 142 automated tests, and the plugin builds
+> can lose a note is covered by 155 automated tests, and the plugin builds
 > clean in CI, but the docking panel has never docked in a live Notepad++ and
 > the first real sign-in may still teach us something. Try it with a harmless
 > note first. Don't adopt a screen full of old drafts on the first run.
@@ -195,6 +195,18 @@ typical install that is
 (x64) or the `Program Files (x86)` equivalent (x86). Copying it into the
 Notepad++ folder itself, rather than its `plugins` subfolder, means
 Notepad++ never sees it.
+
+**Check the download before you install it.** The DLL is not code-signed
+yet, so Windows SmartScreen may warn about an unknown publisher, and an
+unsigned binary that talks to the network is exactly what some antivirus
+heuristics flag by mistake. Every release is therefore scanned on
+[VirusTotal](https://www.virustotal.com/gui/home/upload) and the release
+notes publish each zip's SHA-256 next to its scan result: hash your
+download (`Get-FileHash` in PowerShell), compare it with the notes, and
+open the VirusTotal link to see the scan of those exact bytes. A clean
+scan means many engines detected nothing that day; it is evidence, not a
+certificate, and [RELEASE.md](RELEASE.md) says plainly what it does and
+does not prove, including what happens when an engine flags a release.
 
 Copying into Program Files needs an administrator account; running
 Notepad++ afterwards does not. The plugin never writes to its install
