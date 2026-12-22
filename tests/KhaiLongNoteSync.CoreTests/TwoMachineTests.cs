@@ -54,6 +54,45 @@ namespace KhaiLongNoteSync.CoreTests
                 T.True(pair.B.State(note.NoteId).LocalFile.Contains("Họp giao ban"), "and named the file");
             });
 
+            T.Test("two machines: a bulk first push uploads in parallel and reports progress", delegate
+            {
+                var pair = new Pair("bulk");
+                pair.Remote.CreateDelayMs = 30;
+                var ids = new List<string>();
+                for (int i = 0; i < 40; i++)
+                    ids.Add(pair.A.Create("ghi chú số " + i + "\r\nnội dung " + i).NoteId);
+                var phases = new List<string>();
+                int lastPushDone = 0, pushTotal = 0;
+                pair.A.Options.Progress = delegate(SyncProgress progress)
+                {
+                    lock (phases)
+                    {
+                        phases.Add(progress.Phase);
+                        if (progress.Phase == "pushing")
+                        {
+                            lastPushDone = progress.Done;
+                            pushTotal = progress.Total;
+                        }
+                    }
+                };
+                SyncReport report = pair.A.Sync();
+                T.Equal(Codes.RunCompleted, report.Status, "bulk run completed");
+                T.Equal(40, report.Pushed, "every waiting note pushed in one run");
+                T.Equal(40, pair.Remote.RevisionCount, "forty immutable revisions on the store");
+                T.True(pair.Remote.MaxConcurrentCreates > 1, "uploads overlapped");
+                T.True(pair.Remote.MaxConcurrentCreates <= 4, "but never more than four at once");
+                T.True(phases.Contains("listing"), "progress named the listing step");
+                T.True(phases.Contains("checking"), "progress named the checking step");
+                T.Equal(40, pushTotal, "push progress knew the total");
+                T.Equal(40, lastPushDone, "push progress reached the total");
+                foreach (string id in ids)
+                    T.Equal(Codes.StateSynced, pair.A.State(id).SyncState, "each note synced");
+                SyncReport pulled = pair.B.Sync();
+                T.Equal(40, pulled.Pulled, "the other machine received all forty");
+                foreach (string id in ids)
+                    T.BytesEqual(pair.A.Content(id), pair.B.Content(id), "same bytes on both");
+            });
+
             T.Test("two machines: nothing changed means nothing moves", delegate
             {
                 var pair = new Pair("idle");

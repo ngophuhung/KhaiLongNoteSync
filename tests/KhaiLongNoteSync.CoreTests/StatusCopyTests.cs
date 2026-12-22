@@ -39,23 +39,40 @@ namespace KhaiLongNoteSync.CoreTests
                 T.True(text.IndexOf("BEGIN") < 0, "no note content in the copy");
             });
 
-            T.Test("copy: the panel summary carries account, machine and counts", delegate
+            T.Test("copy: the panel summary separates this machine's notes from Drive revisions", delegate
             {
+                // The 2026-12-22 confusion: 149 notes on one machine, 40 on
+                // the other, and a "this machine remembers N" that read like
+                // a second note count. The summary now splits this machine's
+                // notes by real state and explains the Drive number.
                 string text = StatusCopy.Summary(true, "someone@example.com",
-                    "OFFICE-PC", 40, 1, "22/12/2026 14:24 (vừa xong)", 39, 39);
+                    "OFFICE-PC", 149, 39, 109, 1, "22/12/2026 14:56 (vừa xong)", 40);
                 T.Equal("KhaiLongNoteSync\n" +
                         "Tài khoản: someone@example.com\n" +
                         "Máy này: OFFICE-PC\n" +
-                        "Số ghi chú: 40\n" +
-                        "Bị chốt chặn bí mật giữ lại: 1\n" +
-                        "Đồng bộ lần cuối: 22/12/2026 14:24 (vừa xong)\n" +
-                        "Drive liệt kê 39 phiên bản; máy này nhớ 39.",
+                        "Ghi chú trên máy này: 149, trong đó 39 đã đồng bộ, 109 chờ đồng bộ, " +
+                        "1 bị chốt chặn bí mật giữ lại.\n" +
+                        "Đồng bộ lần cuối: 22/12/2026 14:56 (vừa xong)\n" +
+                        "Trên Drive: 40 phiên bản (một ghi chú sửa nhiều lần có nhiều phiên bản, " +
+                        "nên số này khác số ghi chú).\n" +
+                        "Chênh lệch giữa hai máy bằng đúng 1 ghi chú bị chốt chặn giữ lại ở máy này " +
+                        "là đúng thiết kế: chúng ở lại máy này.",
                     text, "vi summary");
+                T.True(text.IndexOf("máy này nhớ") < 0, "no remembers count in the summary");
+
+                string en = StatusCopy.Summary(false, "someone@example.com",
+                    "OFFICE-PC", 40, 39, 0, 1, "2026-12-22 14:56 (just now)", 40);
+                T.True(en.IndexOf("Notes on this machine: 40, of which 39 synced, " +
+                    "0 waiting to sync, 1 held back by the secret guard.") >= 0, "en split counts");
+                T.True(en.IndexOf("On Drive: 40 revisions") >= 0, "en drive revisions named");
+                T.True(en.IndexOf("remembers") < 0, "no remembers count in english either");
 
                 string signedOut = StatusCopy.Summary(false, null, "OFFICE-PC",
-                    3, 0, null, 0, 0);
+                    3, 0, 3, 0, null, 0);
                 T.True(signedOut.IndexOf("Account: not signed in") >= 0, "signed-out account");
                 T.True(signedOut.IndexOf("Last sync: unknown") >= 0, "unknown last sync said plainly");
+                T.True(signedOut.IndexOf("gap between machines") < 0,
+                    "no held-back gap line when nothing is held back");
             });
         }
     }

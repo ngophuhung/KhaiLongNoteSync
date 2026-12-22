@@ -549,29 +549,32 @@ namespace KhaiLongNoteSync.Ui
                 _snapshot.Rows.RemoveAll(delegate(NoteRow r) { return r == null || r.State == null; });
                 _snapshot.Reviews.RemoveAll(delegate(ReviewItem r) { return r == null; });
 
-                int conflicts = 0, blocked = 0, deleted = 0;
+                int conflicts = 0, blocked = 0, deleted = 0, synced = 0, waiting = 0;
                 foreach (NoteRow row in _snapshot.Rows)
                 {
                     if (Matches(row, "conflict")) conflicts++;
                     if (Matches(row, "blocked")) blocked++;
                     if (Matches(row, "deleted")) deleted++;
+                    if (Matches(row, "synced")) synced++;
+                    if (Matches(row, "waiting")) waiting++;
                 }
 
                 _account.Text = _snapshot.SignedIn
                     ? SyncStrings.PanelSignedIn(_snapshot.AccountEmail, _snapshot.MachineName)
                     : SyncStrings.PanelSignedOut(_snapshot.MachineName);
-                _counts.Text = SyncStrings.PanelCounts(_snapshot.Rows.Count, conflicts, blocked,
-                    _snapshot.Reviews.Count, deleted);
+                _counts.Text = SyncStrings.PanelCounts(_snapshot.Rows.Count, synced, waiting,
+                    conflicts, blocked, _snapshot.Reviews.Count, deleted);
 
                 var status = new List<string>();
                 if (!_snapshot.HasClient) status.Add(SyncStrings.PanelNoClient);
                 status.Add(_snapshot.Syncing
-                    ? SyncStrings.DescribeRunStatus("syncing", null)
+                    ? SyncStrings.PanelProgress(_snapshot.ProgressPhase,
+                        _snapshot.ProgressDone, _snapshot.ProgressTotal)
                     : SyncStrings.DescribeRunStatus(_snapshot.RunStatus, _snapshot.ErrorCode));
                 status.Add(SyncStrings.PanelLastSync(_snapshot.LastSyncUtc));
-                if (_snapshot.RemoteRevisionCount > 0 || _snapshot.KnownRevisionCount > 0)
+                if (_snapshot.RemoteRevisionCount > 0)
                     status.Add(SyncStrings.PanelRemoteCounts(_snapshot.RemoteRevisionCount,
-                        _snapshot.KnownRevisionCount));
+                        blocked));
                 if (_snapshot.AdoptionWaiting > 0)
                     status.Add(SyncStrings.PanelAdoptionWaiting(_snapshot.AdoptionWaiting));
                 if (_snapshot.ReadOnlyInstance) status.Add(SyncStrings.PanelReadOnly);
@@ -986,16 +989,20 @@ namespace KhaiLongNoteSync.Ui
             private void CopySummary()
             {
                 if (_snapshot == null) return;
-                int heldBack = 0;
+                int heldBack = 0, synced = 0, waiting = 0;
                 foreach (NoteRow row in _snapshot.Rows)
+                {
                     if (Matches(row, "blocked")) heldBack++;
+                    if (Matches(row, "synced")) synced++;
+                    if (Matches(row, "waiting")) waiting++;
+                }
                 string text = StatusCopy.Summary(
                     Strings.CurrentLanguage == UiLanguage.Vietnamese,
                     _snapshot.SignedIn ? _snapshot.AccountEmail : null,
-                    _snapshot.MachineName, _snapshot.Rows.Count, heldBack,
+                    _snapshot.MachineName, _snapshot.Rows.Count, synced, waiting, heldBack,
                     _snapshot.LastSyncUtc.HasValue
                         ? SyncStrings.FormatTimeUtc(_snapshot.LastSyncUtc) : null,
-                    _snapshot.RemoteRevisionCount, _snapshot.KnownRevisionCount);
+                    _snapshot.RemoteRevisionCount);
                 CopyText(text, SyncStrings.CopiedSummary);
             }
 

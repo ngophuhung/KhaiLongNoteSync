@@ -38,6 +38,9 @@ namespace KhaiLongNoteSync.Editor
         public int KnownRevisionCount;
         public string MachineName;
         public bool Syncing;
+        public string ProgressPhase;
+        public int ProgressDone;
+        public int ProgressTotal;
         public bool ReadOnlyInstance;
         public string HaltDetail;
         public int AdoptionWaiting;
@@ -92,6 +95,10 @@ namespace KhaiLongNoteSync.Editor
         private static bool _ready;
         private static bool _scanning;
         private static bool _syncing;
+        private static volatile string _progressPhase;
+        private static volatile int _progressDone;
+        private static volatile int _progressTotal;
+        private static DateTime _lastProgressRefreshUtc = DateTime.MinValue;
         private static bool _inTick;
         private static bool _readOnly;
         private static Mutex _ownerMutex;
@@ -175,6 +182,7 @@ namespace KhaiLongNoteSync.Editor
                 _options.MachineId = _machine.MachineId;
                 _options.MachineName = _machine.MachineName;
                 _options.ShouldDeferApply = IsOpenNote;
+                _options.Progress = OnSyncProgress;
                 LoadSettings();
                 ClaimInstance();
                 BootLog.Write("boot_sync_init_done", "read_only", _readOnly);
@@ -870,6 +878,24 @@ namespace KhaiLongNoteSync.Editor
             _nextPollUtc = DateTime.UtcNow.AddSeconds(Math.Max(20, seconds));
         }
 
+        /// <summary>
+        /// Progress from the engine thread. Stored for the snapshot and
+        /// painted at most a few times a second: a bulk push reports every
+        /// upload, and repainting the panel for each one would spend the
+        /// time the parallelism just saved.
+        /// </summary>
+        private static void OnSyncProgress(SyncProgress progress)
+        {
+            _progressPhase = progress.Phase;
+            _progressDone = progress.Done;
+            _progressTotal = progress.Total;
+            DateTime now = DateTime.UtcNow;
+            if ((now - _lastProgressRefreshUtc).TotalMilliseconds < 400 &&
+                progress.Done < progress.Total) return;
+            _lastProgressRefreshUtc = now;
+            SyncPanel.RefreshPanel();
+        }
+
         public static bool StartSync(bool interactive, string reason)
         {
             if (_local == null || _readOnly) return false;
@@ -890,6 +916,9 @@ namespace KhaiLongNoteSync.Editor
             SaveAllOpenNotes();
             RefreshOpenNotes();
             _syncing = true;
+            _progressPhase = null;
+            _progressDone = 0;
+            _progressTotal = 0;
             SyncPanel.RefreshPanel();
             SyncEngine engine = Engine();
             var thread = new Thread(new ThreadStart(delegate
@@ -1123,7 +1152,14 @@ namespace KhaiLongNoteSync.Editor
 
         public static SyncSnapshot GetSnapshot()
         {
-            var snapshot = new SyncSnapshot { ReadOnlyInstance = _readOnly, Syncing = _syncing };
+            var snapshot = new SyncSnapshot
+            {
+                ReadOnlyInstance = _readOnly,
+                Syncing = _syncing,
+                ProgressPhase = _progressPhase,
+                ProgressDone = _progressDone,
+                ProgressTotal = _progressTotal,
+            };
             if (_local == null) return snapshot;
             try
             {

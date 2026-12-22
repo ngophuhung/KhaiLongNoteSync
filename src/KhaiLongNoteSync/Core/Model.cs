@@ -537,6 +537,21 @@ namespace KhaiLongNoteSync.Core
         public string MachineName;
     }
 
+    /// <summary>
+    /// Where a sync run has got to, for the panel. Phases: "listing" (asking
+    /// Drive what it holds), "checking" (comparing notes one by one),
+    /// "pushing" (uploading queued revisions). Done/Total count notes or
+    /// uploads in that phase. Without this the panel could only say
+    /// "syncing…" for minutes on a first bulk push and then jump, which
+    /// reads as running, stopping, and running again.
+    /// </summary>
+    public sealed class SyncProgress
+    {
+        public string Phase;
+        public int Done;
+        public int Total;
+    }
+
     public sealed class CoreOptions
     {
         public string MachineId;
@@ -562,5 +577,20 @@ namespace KhaiLongNoteSync.Core
         /// in pending/ until the tab is activated.
         /// </summary>
         public Func<string, bool> ShouldDeferApply;
+        /// <summary>
+        /// Called as a run moves, from whatever thread the run is on. The
+        /// editor marshals it to the panel; a throwing callback is ignored
+        /// by the engine, because a progress line must never break a sync.
+        /// </summary>
+        public Action<SyncProgress> Progress;
+        /// <summary>
+        /// How many queued revisions may upload at once. Each envelope is
+        /// immutable with its id allocated before the upload, and results
+        /// are applied back one by one in order, so parallelism changes
+        /// only how long a bulk first push takes — never what lands, and
+        /// never an overwrite. Four is enough to hide Drive latency
+        /// without looking like a quota attack.
+        /// </summary>
+        public int MaxParallelUploads = 4;
     }
 }

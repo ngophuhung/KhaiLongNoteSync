@@ -32,7 +32,8 @@ namespace KhaiLongNoteSync.Core
         }
 
         public static string Summary(bool vietnamese, string account, string machine,
-            int notes, int heldBack, string lastSync, int driveRevisions, int knownRevisions)
+            int notes, int synced, int waiting, int heldBack, string lastSync,
+            int driveRevisions)
         {
             var lines = new List<string>();
             lines.Add("KhaiLongNoteSync");
@@ -41,14 +42,25 @@ namespace KhaiLongNoteSync.Core
                           ? (vietnamese ? "chưa đăng nhập" : "not signed in")
                           : account.Trim()));
             lines.Add((vietnamese ? "Máy này: " : "This machine: ") + Or(machine, vietnamese));
-            lines.Add((vietnamese ? "Số ghi chú: " : "Notes: ") + notes);
-            lines.Add((vietnamese ? "Bị chốt chặn bí mật giữ lại: " : "Held back by the secret guard: ") +
-                      heldBack);
+            lines.Add(vietnamese
+                ? "Ghi chú trên máy này: " + notes + ", trong đó " + synced +
+                  " đã đồng bộ, " + waiting + " chờ đồng bộ, " + heldBack +
+                  " bị chốt chặn bí mật giữ lại."
+                : "Notes on this machine: " + notes + ", of which " + synced +
+                  " synced, " + waiting + " waiting to sync, " + heldBack +
+                  " held back by the secret guard.");
             lines.Add((vietnamese ? "Đồng bộ lần cuối: " : "Last sync: ") + Or(lastSync, vietnamese));
             lines.Add(vietnamese
-                ? "Drive liệt kê " + driveRevisions + " phiên bản; máy này nhớ " + knownRevisions + "."
-                : "Drive lists " + driveRevisions + " revisions; this machine remembers " +
-                  knownRevisions + ".");
+                ? "Trên Drive: " + driveRevisions +
+                  " phiên bản (một ghi chú sửa nhiều lần có nhiều phiên bản, nên số này khác số ghi chú)."
+                : "On Drive: " + driveRevisions +
+                  " revisions (a note edited many times has many revisions, so this differs from the note count).");
+            if (heldBack > 0)
+                lines.Add(vietnamese
+                    ? "Chênh lệch giữa hai máy bằng đúng " + heldBack +
+                      " ghi chú bị chốt chặn giữ lại ở máy này là đúng thiết kế: chúng ở lại máy này."
+                    : "A gap between machines equal to the " + heldBack +
+                      " held back here is by design: those notes stay on this machine.");
             return string.Join("\n", lines.ToArray());
         }
 

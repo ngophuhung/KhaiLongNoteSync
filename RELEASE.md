@@ -84,6 +84,31 @@ ones that were scanned, whatever the file name says.
 
 ## Release history
 
+### 0.1.8.0 — awaiting VirusTotal scan
+
+The panel's counts no longer sit side by side unexplained. On
+2026-12-22 one machine showed 149 notes and the other 40, with a
+"Drive lists N revisions; this machine remembers N" that read like a
+second note count. The summary line now splits this machine's notes by
+their real per-row state — "This machine: 149 notes, of which 39
+synced, 109 waiting to sync, 1 held back by the secret guard" — and the
+Drive line names itself and explains itself: "On Drive: 40 revisions
+(a note edited many times has many revisions, so this differs from the
+note count)", plus, when something is held back, that a gap between
+machines equal to the held-back count is by design. The "this machine
+remembers" count is gone from the ordinary interface and from the
+copied panel summary, which carries the same split counts and the same
+explanation in both languages.
+
+A sync run also shows real progress now — asking Drive, checking notes
+X of Y, uploaded X of Y waiting notes — instead of a bare "syncing…"
+that jumped at the end. And the pushes a run decides on upload together
+with at most four in flight: each envelope is immutable with its id
+allocated before the upload, results are applied back one by one in
+order, and a quota, auth or offline answer stops new uploads from
+starting, so a bulk first push is faster without anything landing
+differently or overwriting anything.
+
 ### 0.1.7.0 — scanned 2026-12-22
 
 The Google account menu now describes the account as it stands, in the

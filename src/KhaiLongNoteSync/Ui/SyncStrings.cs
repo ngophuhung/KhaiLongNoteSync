@@ -1457,18 +1457,32 @@ namespace KhaiLongNoteSync.Ui
             return string.IsNullOrWhiteSpace(machine) ? UnknownMachine : machine.Trim();
         }
 
-        public static string PanelCounts(int notes, int conflicts, int blocked, int reviews, int deleted)
+        /// <summary>
+        /// The three counts that used to sit side by side and mislead: notes
+        /// on this machine, how many of them have actually synced, and how
+        /// many are still waiting or held back. On 2026-12-22 one machine
+        /// showed 149 notes and the other 40, and nothing on either panel
+        /// said the difference was the held-back and not-yet-pushed notes
+        /// on the first machine. So the sentence now names whose notes
+        /// these are and splits them by their real per-row state.
+        /// </summary>
+        public static string PanelCounts(int notes, int synced, int waiting,
+            int conflicts, int blocked, int reviews, int deleted)
         {
-            var parts = new List<string> { Notes(notes) };
+            string head = Pick(
+                "This machine: " + notes + (notes == 1 ? " note" : " notes") +
+                ", of which " + synced + " synced, " + waiting + " waiting to sync, " +
+                blocked + " held back by the secret guard.",
+                "Máy này: " + notes + " ghi chú, trong đó " + synced + " đã đồng bộ, " +
+                waiting + " chờ đồng bộ, " + blocked + " bị chốt chặn bí mật giữ lại.");
+            var parts = new List<string> { head };
             if (conflicts > 0) parts.Add(Pick(conflicts + (conflicts == 1 ? " conflict" : " conflicts"),
                                               conflicts + " xung đột"));
-            if (blocked > 0) parts.Add(Pick(blocked + " held back by the secret guard",
-                                            blocked + " bị chốt chặn bí mật giữ lại"));
             if (reviews > 0) parts.Add(Pick(reviews + " on the review list",
                                             reviews + " mục cần rà"));
             if (deleted > 0) parts.Add(Pick(deleted + " deleted but recoverable",
                                             deleted + " đã xóa nhưng còn khôi phục được"));
-            if (parts.Count == 1 && notes > 0)
+            if (parts.Count == 1 && notes > 0 && waiting == 0 && blocked == 0)
                 parts.Add(Pick("nothing needs your attention", "không có gì cần bạn để mắt tới"));
             return string.Join(" · ", parts.ToArray());
         }
@@ -1482,12 +1496,53 @@ namespace KhaiLongNoteSync.Ui
                        "Máy này chưa hoàn thành lượt đồng bộ nào cả.");
         }
 
-        public static string PanelRemoteCounts(int remoteRevisions, int knownRevisions)
+        /// <summary>
+        /// Revisions on Drive are not notes: one note edited ten times is
+        /// ten revisions. The old wording put this number beside the note
+        /// count with a "this machine remembers N" that read like a second
+        /// note count, updated at the start of a run, so two machines
+        /// disagreed on screen while agreeing in fact. Now the sentence
+        /// says whose number it is, why it differs from the note count,
+        /// and that a gap between machines equal to the held-back count
+        /// is the design working, not notes going missing.
+        /// </summary>
+        public static string PanelRemoteCounts(int remoteRevisions, int blocked)
         {
-            return Pick("Drive lists " + remoteRevisions + " revisions; this machine remembers " +
-                        knownRevisions + ".",
-                        "Drive liệt kê " + remoteRevisions + " phiên bản; máy này nhớ " +
-                        knownRevisions + ".");
+            string text = Pick(
+                "On Drive: " + remoteRevisions + (remoteRevisions == 1 ? " revision" : " revisions") +
+                " (a note edited many times has many revisions, so this differs from the note count).",
+                "Trên Drive: " + remoteRevisions + " phiên bản" +
+                " (một ghi chú sửa nhiều lần có nhiều phiên bản, nên số này khác số ghi chú).");
+            if (blocked > 0)
+                text += Pick(
+                    " A gap between machines equal to the " + blocked +
+                    " held back here is by design: those notes stay on this machine.",
+                    " Chênh lệch giữa hai máy bằng đúng " + blocked +
+                    " ghi chú bị chốt chặn giữ lại ở máy này là đúng thiết kế: chúng ở lại máy này.");
+            return text;
+        }
+
+        /// <summary>
+        /// Real progress while a run is moving, step and count. A first
+        /// bulk push used to show a bare "syncing…" for minutes and then
+        /// jump, which reads as running, stopping, and running again.
+        /// </summary>
+        public static string PanelProgress(string phase, int done, int total)
+        {
+            switch (phase)
+            {
+                case "listing":
+                    return Pick("Syncing: asking Drive what it holds…",
+                                "Đang đồng bộ: đang hỏi Drive xem trên đó có gì…");
+                case "checking":
+                    return Pick("Syncing: checking notes, " + done + " of " + total + "…",
+                                "Đang đồng bộ: đang đối chiếu ghi chú, " + done + " trên " + total + "…");
+                case "pushing":
+                    return Pick("Syncing: uploaded " + done + " of " + total + " waiting notes…",
+                                "Đang đồng bộ: đã đẩy " + done + " trên " + total + " ghi chú chờ…");
+                default:
+                    return DescribeRunStatus("syncing", null);
+            }
         }
 
         public static string NotesEmpty
@@ -1952,7 +2007,7 @@ namespace KhaiLongNoteSync.Ui
             return opening + "\n\n" +
                 Pick("• Notes on this machine: " + localNotes + "\n" +
                      "• Revisions Drive lists now: " + remoteRevisions + "\n" +
-                     "• Revisions this machine remembers: " + knownRevisions + "\n" +
+                     "• Revisions this machine knew from the last sync: " + knownRevisions + "\n" +
                      "• Last completed sync: " + (string.IsNullOrEmpty(lastSyncText) ? NeverTime : lastSyncText) + "\n\n" +
                      "Sync software that treats an empty folder as \"the user deleted everything\" is sync " +
                      "software that deletes everything, so this plugin stopped in both directions instead. " +
@@ -1964,7 +2019,7 @@ namespace KhaiLongNoteSync.Ui
                      "something to the account. Only the last two mean the folder really is empty.",
                      "• Ghi chú trên máy này: " + localNotes + "\n" +
                      "• Phiên bản Drive liệt kê lúc này: " + remoteRevisions + "\n" +
-                     "• Phiên bản máy này còn nhớ: " + knownRevisions + "\n" +
+                     "• Phiên bản máy này đã biết từ lượt đồng bộ trước: " + knownRevisions + "\n" +
                      "• Lượt đồng bộ hoàn thành gần nhất: " +
                      (string.IsNullOrEmpty(lastSyncText) ? NeverTime : lastSyncText) + "\n\n" +
                      "Phần mềm đồng bộ nào coi một thư mục trống là \"người dùng đã xóa mọi thứ\" thì chính nó là " +

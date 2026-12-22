@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using KhaiLongNoteSync.Core;
 
 namespace KhaiLongNoteSync.CoreTests
@@ -42,6 +43,11 @@ namespace KhaiLongNoteSync.CoreTests
         public int ListCalls;
 
         private int _counter;
+        private readonly object _gate = new object();
+        /// <summary>Simulated upload latency, so parallel uploads actually overlap.</summary>
+        public int CreateDelayMs;
+        public int MaxConcurrentCreates;
+        private int _concurrentCreates;
 
         public FakeRemoteStore()
         {
@@ -86,6 +92,18 @@ namespace KhaiLongNoteSync.CoreTests
         }
 
         public RemoteCreateResult CreateRevision(RemoteRevisionIndex index, byte[] envelope)
+        {
+            int now = Interlocked.Increment(ref _concurrentCreates);
+            lock (_gate) { if (now > MaxConcurrentCreates) MaxConcurrentCreates = now; }
+            try
+            {
+                if (CreateDelayMs > 0) Thread.Sleep(CreateDelayMs);
+                lock (_gate) { return CreateRevisionLocked(index, envelope); }
+            }
+            finally { Interlocked.Decrement(ref _concurrentCreates); }
+        }
+
+        private RemoteCreateResult CreateRevisionLocked(RemoteRevisionIndex index, byte[] envelope)
         {
             CreateCalls++;
             Guard();

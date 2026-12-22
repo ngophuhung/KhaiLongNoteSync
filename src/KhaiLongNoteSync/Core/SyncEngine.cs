@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 
 namespace KhaiLongNoteSync.Core
 {
@@ -55,6 +56,31 @@ namespace KhaiLongNoteSync.Core
             public HashSet<string> Tainted = new HashSet<string>();
             public bool MigrationMode;
             public bool TransportDown;
+            /// <summary>
+            /// During the reconcile loop, pushes are collected instead of
+            /// uploaded one by one, then uploaded together with bounded
+            /// parallelism. The decision for each note is already made
+            /// against the listing by then, and each envelope is immutable
+            /// with a pre-allocated id, so batching cannot change an
+            /// outcome — it only stops a first push of a hundred notes
+            /// being a hundred sequential round trips.
+            /// </summary>
+            public bool DeferPushes;
+            public List<DeferredPush> Deferred = new List<DeferredPush>();
+        }
+
+        private sealed class DeferredPush
+        {
+            public NoteState State;
+            public string Reason;
+        }
+
+        private void ReportProgress(string phase, int done, int total)
+        {
+            Action<SyncProgress> callback = _options.Progress;
+            if (callback == null) return;
+            try { callback(new SyncProgress { Phase = phase, Done = done, Total = total }); }
+            catch (Exception) { /* a progress line must never break a sync */ }
         }
 
         private enum LocalChange { Unchanged, Changed, Deleted, Missing }
@@ -78,6 +104,7 @@ namespace KhaiLongNoteSync.Core
             }
 
             RemoteListing listing;
+            ReportProgress("listing", 0, 0);
             try
             {
                 listing = _remote.ListAll();
@@ -164,8 +191,12 @@ namespace KhaiLongNoteSync.Core
             foreach (string id in run.Graphs.Keys) noteIds.Add(id);
             var ordered = new List<string>(noteIds);
             ordered.Sort(StringComparer.Ordinal);
+            run.DeferPushes = true;
+            int checkedNotes = 0;
             foreach (string noteId in ordered)
             {
+                ReportProgress("checking", checkedNotes, ordered.Count);
+                checkedNotes++;
                 if (run.Tainted.Contains(noteId))
                 {
                     NoteState taintedState;
@@ -187,6 +218,10 @@ namespace KhaiLongNoteSync.Core
                     NoteTransportError(run, noteId, ex);
                 }
             }
+
+            run.DeferPushes = false;
+            PushDeferred(run);
+            RebuildGraphs(run);
 
             // Orphan files that matched nothing still deserve a line in the
             // review list. A file in notes/ that no state claims is somebody's
@@ -397,6 +432,7 @@ namespace KhaiLongNoteSync.Core
 
         private void SettleQueue(Run run)
         {
+            var uploads = new List<Upload>();
             foreach (string noteId in _local.QueuedNoteIds())
             {
                 NoteState state;
@@ -406,8 +442,9 @@ namespace KhaiLongNoteSync.Core
                     continue;
                 }
                 if (run.Tainted.Contains(noteId) || state.ExcludedByUser) continue;
+                byte[] bytes = _local.LoadQueued(noteId);
                 Envelope.Decoded queued;
-                try { queued = Envelope.Decode(_local.LoadQueued(noteId)); }
+                try { queued = Envelope.Decode(bytes); }
                 catch (Envelope.EnvelopeException)
                 {
                     // The note file itself is still here, so a damaged queue
@@ -441,9 +478,162 @@ namespace KhaiLongNoteSync.Core
                     continue;
                 }
                 if (run.TransportDown) continue;
-                try { PushQueued(run, state); }
-                catch (RemoteStoreException ex) { NoteTransportError(run, noteId, ex); }
+                uploads.Add(new Upload { State = state, Bytes = bytes, Decoded = queued });
             }
+            UploadAll(run, uploads);
+            foreach (Upload upload in uploads) ApplyUpload(run, upload, null);
+        }
+
+        /// <summary>
+        /// The pushes the reconcile loop decided on, uploaded together.
+        /// Each decision was made against the listing before any of these
+        /// uploads started, exactly as when they went one by one; the only
+        /// difference is that four round trips overlap instead of queueing
+        /// behind each other.
+        /// </summary>
+        private void PushDeferred(Run run)
+        {
+            if (run.Deferred.Count == 0) return;
+            var uploads = new List<Upload>();
+            foreach (DeferredPush deferred in run.Deferred)
+            {
+                byte[] bytes = _local.LoadQueued(deferred.State.NoteId);
+                if (bytes == null)
+                {
+                    run.Report.Add(deferred.State.NoteId, "queued", deferred.Reason);
+                    continue;
+                }
+                uploads.Add(new Upload
+                {
+                    State = deferred.State,
+                    Reason = deferred.Reason,
+                    Bytes = bytes,
+                    Decoded = Envelope.Decode(bytes),
+                });
+            }
+            run.Deferred.Clear();
+            if (run.TransportDown)
+            {
+                foreach (Upload upload in uploads)
+                    run.Report.Add(upload.State.NoteId, "queued", upload.Reason);
+                return;
+            }
+            UploadAll(run, uploads);
+            foreach (Upload upload in uploads) ApplyUpload(run, upload, upload.Reason);
+        }
+
+        private sealed class Upload
+        {
+            public NoteState State;
+            public string Reason;
+            public byte[] Bytes;
+            public Envelope.Decoded Decoded;
+            public RemoteCreateResult Result;
+            public RemoteStoreException Error;
+            public bool Attempted;
+        }
+
+        /// <summary>
+        /// Upload immutable envelopes with bounded parallelism. Workers only
+        /// talk to the remote store; every local state change happens later,
+        /// one by one, in ApplyUpload. A quota, auth or offline answer stops
+        /// new uploads from starting — the rest stay queued, which is where
+        /// they would have stayed had they been reached one by one after
+        /// that answer. An upload whose answer is lost stays queued too,
+        /// and the next listing recognises its pre-allocated id.
+        /// </summary>
+        private void UploadAll(Run run, List<Upload> uploads)
+        {
+            if (uploads.Count == 0) return;
+            int workers = Math.Max(1, Math.Min(_options.MaxParallelUploads, uploads.Count));
+            int next = -1;
+            int finished = 0;
+            int stopStarting = 0;
+            ReportProgress("pushing", 0, uploads.Count);
+            var threads = new List<Thread>();
+            for (int w = 0; w < workers; w++)
+            {
+                var thread = new Thread(new ThreadStart(delegate
+                {
+                    while (true)
+                    {
+                        if (Volatile.Read(ref stopStarting) != 0) return;
+                        int index = Interlocked.Increment(ref next);
+                        if (index >= uploads.Count) return;
+                        Upload upload = uploads[index];
+                        upload.Attempted = true;
+                        try
+                        {
+                            upload.Result = _remote.CreateRevision(
+                                upload.Decoded.Header.ToIndex(null, upload.Bytes.Length),
+                                upload.Bytes);
+                        }
+                        catch (RemoteStoreException ex)
+                        {
+                            upload.Error = ex;
+                            if (ex.Kind == RemoteErrorKind.Quota ||
+                                ex.Kind == RemoteErrorKind.Authentication ||
+                                ex.Kind == RemoteErrorKind.Offline)
+                                Interlocked.Exchange(ref stopStarting, 1);
+                        }
+                        int done = Interlocked.Increment(ref finished);
+                        ReportProgress("pushing", done, uploads.Count);
+                    }
+                }));
+                thread.IsBackground = true;
+                threads.Add(thread);
+                thread.Start();
+            }
+            foreach (Thread thread in threads) thread.Join();
+        }
+
+        /// <summary>
+        /// Apply one upload's result to local state, in the original order.
+        /// True only when the store confirmed the exact bytes. A reason is
+        /// given for pushes decided in the reconcile loop, whose outcome
+        /// line belongs here; queue settling keeps its old silence.
+        /// </summary>
+        private bool ApplyUpload(Run run, Upload upload, string reason)
+        {
+            NoteState state = upload.State;
+            if (!upload.Attempted)
+            {
+                if (reason != null) run.Report.Add(state.NoteId, "queued", reason);
+                return false;
+            }
+            if (upload.Error != null)
+            {
+                NoteTransportError(run, state.NoteId, upload.Error);
+                if (reason != null) run.Report.Add(state.NoteId, "queued", reason);
+                return false;
+            }
+            RemoteCreateResult result = upload.Result;
+            if (!string.IsNullOrEmpty(result.Md5Checksum) &&
+                !string.Equals(result.Md5Checksum, CoreUtil.Md5Hex(upload.Bytes),
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                // What the store holds is not what we sent. The queue entry
+                // stays, because this push has not happened as far as anyone
+                // should be concerned.
+                run.Report.Add(state.NoteId, "error", "upload-checksum-mismatch");
+                state.SyncState = Codes.StatePendingPush;
+                _local.SaveState(state);
+                return false;
+            }
+            _local.RemoveQueued(state.NoteId);
+            run.Entries.Add(upload.Decoded.Header.ToIndex(result.RemoteFileId, upload.Bytes.Length));
+            AdoptBase(state, upload.Decoded.Header);
+            if (upload.Decoded.Header.Kind == Codes.KindDelete)
+                state.SyncState = Codes.StateDeleted;
+            state.LastSyncedAtUtc = CoreUtil.ToUtcString(_options.UtcNow());
+            _local.SaveState(state);
+            run.Report.Pushed++;
+            if (reason != null)
+            {
+                NoteOutcome outcome = run.Report.Add(state.NoteId, "pushed", reason);
+                outcome.WarningCodes = new List<string>(state.WarningCodes);
+            }
+            return true;
         }
 
         private static RemoteRevisionIndex FindEntry(Run run, string revisionId)
@@ -458,26 +648,16 @@ namespace KhaiLongNoteSync.Core
         {
             byte[] bytes = _local.LoadQueued(state.NoteId);
             if (bytes == null) return false;
-            Envelope.Decoded decoded = Envelope.Decode(bytes);
-            RemoteCreateResult result = _remote.CreateRevision(decoded.Header.ToIndex(null, bytes.Length), bytes);
-            if (!string.IsNullOrEmpty(result.Md5Checksum) &&
-                !string.Equals(result.Md5Checksum, CoreUtil.Md5Hex(bytes), StringComparison.OrdinalIgnoreCase))
+            var upload = new Upload
             {
-                // What the store holds is not what we sent. The queue entry
-                // stays, because this push has not happened as far as anyone
-                // should be concerned.
-                run.Report.Add(state.NoteId, "error", "upload-checksum-mismatch");
-                state.SyncState = Codes.StatePendingPush;
-                _local.SaveState(state);
-                return false;
-            }
-            _local.RemoveQueued(state.NoteId);
-            run.Entries.Add(decoded.Header.ToIndex(result.RemoteFileId, bytes.Length));
-            AdoptBase(state, decoded.Header);
-            state.LastSyncedAtUtc = CoreUtil.ToUtcString(_options.UtcNow());
-            _local.SaveState(state);
-            run.Report.Pushed++;
-            return true;
+                State = state,
+                Bytes = bytes,
+                Decoded = Envelope.Decode(bytes),
+                Attempted = true,
+            };
+            upload.Result = _remote.CreateRevision(
+                upload.Decoded.Header.ToIndex(null, bytes.Length), bytes);
+            return ApplyUpload(run, upload, null);
         }
 
         private static void AdoptBase(NoteState state, RevisionHeader header)
@@ -600,6 +780,14 @@ namespace KhaiLongNoteSync.Core
 
         private bool FinishPush(Run run, NoteState state, string reason)
         {
+            if (run.DeferPushes)
+            {
+                // Decided now, uploaded with the rest after the loop. The
+                // outcome line and the deleted state are applied there,
+                // once the store has confirmed the bytes.
+                run.Deferred.Add(new DeferredPush { State = state, Reason = reason });
+                return false;
+            }
             if (run.TransportDown)
             {
                 run.Report.Add(state.NoteId, "queued", reason);
