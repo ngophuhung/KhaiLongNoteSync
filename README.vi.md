@@ -2,7 +2,8 @@
 
 *English: [README.md](README.md)*
 
-> **Trạng thái: đồng bộ tab đã nối xong, và đã đăng nhập Google thật thành công.**
+> **Trạng thái: đồng bộ tab đã nối xong, đã đăng nhập Google thật thành
+> công, và đồng bộ giữa hai máy thật đã được xác nhận.**
 >
 > Cả ba phần giờ đều có mặt. Lõi đồng bộ quyết định hai máy nợ nhau những gì,
 > lớp Google đăng nhập qua trình duyệt hệ thống của bạn và nói chuyện với vùng
@@ -14,8 +15,10 @@
 >
 > Đây là phần quan trọng trước khi bạn tin nó với bất cứ thứ gì: lần đăng
 > nhập thật vào tài khoản Google thật đã thành công ngày 22/12/2026, qua cả
-> màn hình đồng ý, nhưng đồng bộ giữa hai máy thật vẫn đang được kiểm chứng.
-> Logic có thể làm mất ghi chú được phủ bởi 175 test tự động, và plugin build
+> màn hình đồng ý, và chiều cùng ngày đồng bộ giữa hai máy thật đã được xác
+> nhận trọn vẹn: cả hai máy cùng hội tụ về 149 ghi chú, với 1 ghi chú bị
+> chốt chặn bí mật giữ lại ở máy gốc của nó. Logic có thể làm mất ghi chú
+> được phủ bởi các test tự động, và plugin build
 > sạch trong CI. Hãy thử bằng một ghi chú vô hại trước. Đừng nhận nuôi cả một
 > màn hình tab nháp cũ ngay ở vòng đầu.
 >
@@ -197,10 +200,10 @@ VirusTotal để xem bản quét của đúng những byte đó. Quét sạch ng
 đó nhiều hãng không phát hiện gì; đó là bằng chứng, không phải chứng nhận,
 và [RELEASE.md](RELEASE.md) nói thẳng nó chứng minh được gì và không chứng
 minh được gì. Mã băm và link quét của từng bản nằm ở
-[lịch sử phát hành](RELEASE.md#release-history) — bản 0.1.7.0, quét ngày
-22/12/2026, x64 là 0/67 và x86 là 0/68
-([x64](https://www.virustotal.com/gui/file/bad21c2df2b1f003a3de6eaf41606a340e51902a50c42fc72f94f28145172c4b),
-[x86](https://www.virustotal.com/gui/file/05bcedf9a6eebfac220a2fd911cd80525c4c55548ce5dde99483e7ca132dc890)).
+[lịch sử phát hành](RELEASE.md#release-history) — bản 0.1.8.0, quét ngày
+22/12/2026, x64 là 0/68 và x86 là 0/67
+([x64](https://www.virustotal.com/gui/file/6170929c9ca738eebb75b79380b878ef12084aaff70a2549bf2aacdcf052abea),
+[x86](https://www.virustotal.com/gui/file/f2187eb0fb0e352e784805ae094326cfb1da28a18fc969c67fea39bafa0f3dfe)).
 
 Phát hành là tự động: nâng số phiên bản trong code rồi đẩy lên `main` là workflow dựng hai zip trước, xong mới tạo thẻ và bản phát hành, không bao giờ có bản phát hành trống chờ file. Lượt đẩy không nâng phiên bản thì không phát hành gì cả.
 

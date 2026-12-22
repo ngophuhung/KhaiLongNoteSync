@@ -2,7 +2,8 @@
 
 *Tiếng Việt: [README.vi.md](README.vi.md)*
 
-> **Status: tab sync is wired up, and a real Google sign-in has succeeded.**
+> **Status: tab sync is wired up, a real Google sign-in has succeeded,
+> and syncing between two real machines is verified.**
 >
 > All three pieces now exist. The sync core decides what two machines owe
 > each other, the Google layer signs you in through your system browser and
@@ -14,8 +15,10 @@
 >
 > Here is the part that matters before you trust it with anything: a real
 > sign-in against a real Google account succeeded on 2026-12-22, consent
-> screen and all, but syncing between two real machines is still being
-> verified. The logic that can lose a note is covered by 175 automated
+> screen and all, and that afternoon syncing between two real machines
+> was verified end to end: both machines converged on the same 149
+> notes, with 1 note held back by the secret guard on the machine it
+> came from. The logic that can lose a note is covered by automated
 > tests, and the plugin builds clean in CI. Try it with a harmless note
 > first. Don't adopt a screen full of old drafts on the first run.
 >
@@ -211,10 +214,10 @@ scan means many engines detected nothing that day; it is evidence, not a
 certificate, and [RELEASE.md](RELEASE.md) says plainly what it does and
 does not prove, including what happens when an engine flags a release.
 The hashes and scan links for each release live in the
-[release history](RELEASE.md#release-history) — version 0.1.7.0, scanned
-2026-12-22, came back 0/67 on x64 and 0/68 on x86
-([x64](https://www.virustotal.com/gui/file/bad21c2df2b1f003a3de6eaf41606a340e51902a50c42fc72f94f28145172c4b),
-[x86](https://www.virustotal.com/gui/file/05bcedf9a6eebfac220a2fd911cd80525c4c55548ce5dde99483e7ca132dc890)).
+[release history](RELEASE.md#release-history) — version 0.1.8.0, scanned
+2026-12-22, came back 0/68 on x64 and 0/67 on x86
+([x64](https://www.virustotal.com/gui/file/6170929c9ca738eebb75b79380b878ef12084aaff70a2549bf2aacdcf052abea),
+[x86](https://www.virustotal.com/gui/file/f2187eb0fb0e352e784805ae094326cfb1da28a18fc969c67fea39bafa0f3dfe)).
 
 Releases are automatic: bumping the version in the code and pushing to `main` builds both zips first and only then creates the tag and the release, so there is never an empty release waiting for files. A push that does not bump the version releases nothing.
 

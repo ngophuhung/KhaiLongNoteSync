@@ -84,7 +84,7 @@ ones that were scanned, whatever the file name says.
 
 ## Release history
 
-### 0.1.8.0 — awaiting VirusTotal scan
+### 0.1.8.0 — scanned 2026-12-22
 
 The panel's counts no longer sit side by side unexplained. On
 2026-12-22 one machine showed 149 notes and the other 40, with a
@@ -108,6 +108,19 @@ allocated before the upload, results are applied back one by one in
 order, and a quota, auth or offline answer stops new uploads from
 starting, so a bulk first push is faster without anything landing
 differently or overwriting anything.
+
+Published as the
+[v0.1.8 GitHub Release](https://github.com/ngophuhung/KhaiLongNoteSync/releases/tag/v0.1.8).
+Both release zips were scanned on VirusTotal on 2026-12-22 and came
+back clean: **0/68** on x64 and **0/67** on x86, no engine detected
+anything in either zip that day. The hash of each scanned file matches
+the table in the release notes, so the scan covers the exact bytes
+people download. As above, that is evidence, not a certificate.
+
+| File | SHA-256 | VirusTotal |
+| --- | --- | --- |
+| `KhaiLongNoteSync-v0.1.8-x64.zip` | `6170929c9ca738eebb75b79380b878ef12084aaff70a2549bf2aacdcf052abea` | [0/68, 2026-12-22 08:09 UTC](https://www.virustotal.com/gui/file/6170929c9ca738eebb75b79380b878ef12084aaff70a2549bf2aacdcf052abea) |
+| `KhaiLongNoteSync-v0.1.8-x86.zip` | `f2187eb0fb0e352e784805ae094326cfb1da28a18fc969c67fea39bafa0f3dfe` | [0/67, 2026-12-22 08:10 UTC](https://www.virustotal.com/gui/file/f2187eb0fb0e352e784805ae094326cfb1da28a18fc969c67fea39bafa0f3dfe) |
 
 ### 0.1.7.0 — scanned 2026-12-22
 
