@@ -15,7 +15,7 @@
 > Here is the part that matters before you trust it with anything: a real
 > sign-in against a real Google account succeeded on 2026-12-22, consent
 > screen and all, but syncing between two real machines is still being
-> verified. The logic that can lose a note is covered by 157 automated
+> verified. The logic that can lose a note is covered by 165 automated
 > tests, and the plugin builds clean in CI. Try it with a harmless note
 > first. Don't adopt a screen full of old drafts on the first run.
 >
@@ -213,6 +213,16 @@ does not prove, including what happens when an engine flags a release.
 The hashes and scan links for each release live in the
 [release history](RELEASE.md#release-history) — version 0.1.2.0, scanned
 2026-12-22, came back 0/67 on both architectures.
+
+**New versions announce themselves; they don't install themselves.** Once
+a day, after the first sync, the plugin asks GitHub's public API whether a
+newer release exists — no token, no account, and a failed or rate-limited
+check is a log line, not a dialog. When there is one, the panel shows it
+and a short dialog offers the release page, skipping that version, or
+turning the daily check off. Updating is still downloading the zip from
+the release page, checking its SHA-256 and VirusTotal link as above, and
+copying the folder over the old one. A plugin that quietly fetched code
+from the network would deserve every antivirus flag it got.
 
 Copying into Program Files needs an administrator account; running
 Notepad++ afterwards does not. The plugin never writes to its install

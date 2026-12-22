@@ -58,46 +58,51 @@ namespace Kbg.NppPluginNET
                 PluginBase.SetCommand(7, SyncStrings.MenuAutoNewTabs,
                     Guarded("menu_auto_new_tabs", TabSyncController.CommandToggleAutoNewTabs),
                     TabSyncController.AutoNewTabs);
-                PluginBase.SetCommand(8, Strings.MenuSeparator, null);
-                PluginBase.SetCommand(9, GoogleStrings.MenuSignIn,
+                PluginBase.SetCommand(8, SyncStrings.MenuCheckUpdates,
+                    Guarded("menu_check_updates", TabSyncController.CommandCheckUpdates));
+                PluginBase.SetCommand(9, SyncStrings.MenuAutoUpdateCheck,
+                    Guarded("menu_auto_update_check", TabSyncController.CommandToggleUpdateCheck),
+                    TabSyncController.UpdateCheckEnabled);
+                PluginBase.SetCommand(10, Strings.MenuSeparator, null);
+                PluginBase.SetCommand(11, GoogleStrings.MenuSignIn,
                     Guarded("menu_sign_in", GoogleCommands.CommandSignIn));
-                PluginBase.SetCommand(10, GoogleStrings.MenuStatus,
+                PluginBase.SetCommand(12, GoogleStrings.MenuStatus,
                     Guarded("menu_status", GoogleCommands.CommandStatus));
-                PluginBase.SetCommand(11, GoogleStrings.MenuDiagnostic,
+                PluginBase.SetCommand(13, GoogleStrings.MenuDiagnostic,
                     Guarded("menu_diagnostic", GoogleCommands.CommandDiagnostic));
-                PluginBase.SetCommand(12, GoogleStrings.MenuClientId,
+                PluginBase.SetCommand(14, GoogleStrings.MenuClientId,
                     Guarded("menu_client_id", GoogleCommands.CommandClientId));
-                PluginBase.SetCommand(13, GoogleStrings.MenuSignOut,
+                PluginBase.SetCommand(15, GoogleStrings.MenuSignOut,
                     Guarded("menu_sign_out", GoogleCommands.CommandSignOut));
-                PluginBase.SetCommand(14, Strings.MenuSeparator, null);
-                PluginBase.SetCommand(15, Strings.MenuMarker,
+                PluginBase.SetCommand(16, Strings.MenuSeparator, null);
+                PluginBase.SetCommand(17, Strings.MenuMarker,
                     Guarded("menu_marker", SpikePlugin.CommandMarker));
-                PluginBase.SetCommand(16, Strings.MenuSnapshot,
+                PluginBase.SetCommand(18, Strings.MenuSnapshot,
                     Guarded("menu_snapshot", SpikePlugin.CommandSnapshot));
-                PluginBase.SetCommand(17, Strings.MenuToggleLogging,
+                PluginBase.SetCommand(19, Strings.MenuToggleLogging,
                     Guarded("menu_toggle_logging", SpikePlugin.CommandToggleLogging));
-                PluginBase.SetCommand(18, Strings.MenuOpenLogFolder,
+                PluginBase.SetCommand(20, Strings.MenuOpenLogFolder,
                     Guarded("menu_open_log_folder", SpikePlugin.CommandOpenLogFolder));
-                PluginBase.SetCommand(19, Strings.MenuExportRedacted,
+                PluginBase.SetCommand(21, Strings.MenuExportRedacted,
                     Guarded("menu_export_redacted", SpikePlugin.CommandExportRedacted));
-                PluginBase.SetCommand(20, Strings.MenuSeparator, null);
+                PluginBase.SetCommand(22, Strings.MenuSeparator, null);
                 // Bilingual, and each language names itself. The framework's
                 // menu is flat, so there is no submenu to hide these in,
                 // which is just as well: nobody should have to go hunting
                 // for the way out.
-                PluginBase.SetCommand(21, Strings.MenuLanguageAutomatic,
+                PluginBase.SetCommand(23, Strings.MenuLanguageAutomatic,
                     Guarded("menu_language_automatic", SpikePlugin.CommandLanguageAutomatic),
                     SpikePlugin.CurrentLanguagePreference == LanguagePreference.Automatic);
-                PluginBase.SetCommand(22, Strings.MenuLanguageEnglish,
+                PluginBase.SetCommand(24, Strings.MenuLanguageEnglish,
                     Guarded("menu_language_english", SpikePlugin.CommandLanguageEnglish),
                     SpikePlugin.CurrentLanguagePreference == LanguagePreference.English);
-                PluginBase.SetCommand(23, Strings.MenuLanguageVietnamese,
+                PluginBase.SetCommand(25, Strings.MenuLanguageVietnamese,
                     Guarded("menu_language_vietnamese", SpikePlugin.CommandLanguageVietnamese),
                     SpikePlugin.CurrentLanguagePreference == LanguagePreference.Vietnamese);
-                PluginBase.SetCommand(24, Strings.MenuAbout,
+                PluginBase.SetCommand(26, Strings.MenuAbout,
                     Guarded("menu_about", SpikePlugin.CommandAbout));
 
-                SpikeLog.Write("menu_initialised", "command_count", 25,
+                SpikeLog.Write("menu_initialised", "command_count", 27,
                     "ui_language", Strings.CurrentLanguage == UiLanguage.Vietnamese ? "vietnamese" : "english");
                 BootLog.Write("boot_menu_build_done");
                 // No buffer snapshot here any more: at setInfo there are no

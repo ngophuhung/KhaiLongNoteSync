@@ -7,25 +7,45 @@ checklist, and the honest limits of what the scan proves.
 
 ## Checklist
 
-1. Build in CI and download the exact artifacts that will be published:
-   the x64 zip and the x86 zip. Scan the files people will actually
-   download, not a local rebuild that merely came from the same source.
-2. Compute the SHA-256 of each zip and keep it with the release notes:
+Releases are built by the `Release` workflow (`.github/workflows/release.yml`)
+from a version tag. Nobody builds a release zip by hand, because the file
+people download has to be the file that was scanned, and a hand-built zip
+is one forgotten step away from being neither.
 
-   ```powershell
-   Get-FileHash .\KhaiLongNoteSync-spike-x64.zip -Algorithm SHA256
-   Get-FileHash .\KhaiLongNoteSync-spike-x86.zip -Algorithm SHA256
-   ```
+1. Bump `AssemblyVersion`/`AssemblyFileVersion` in
+   `src/KhaiLongNoteSync/Properties/AssemblyInfo.cs`, push to `main`, and
+   wait for CI to go green.
+2. Tag that commit `vX.Y.Z` (for example `v0.1.4`) and push the tag. The
+   workflow refuses to release when the tag and the version compiled into
+   the DLL disagree.
+3. The workflow builds the x64 and x86 zips on the pinned `windows-2022`
+   image (running the core tests as part of the build), computes each
+   zip's SHA-256, and creates the GitHub Release with both zips attached
+   and the hashes in the notes. The notes say "awaiting VirusTotal scan"
+   at this point, and the release is not announced yet.
+4. Scan each zip on VirusTotal by its public release download URL (the
+   URL tab on the upload page), so the exact bytes people download are
+   the bytes that were scanned. Uploading the file by hand proves the
+   same thing; the URL is simply harder to get wrong.
+5. Record, in the release history below and in the release notes, for
+   each architecture: the file name, its SHA-256, and the link to its
+   VirusTotal result. The hash is what ties the scan to the file: a
+   reader can hash their download and check it is the same bytes that
+   were scanned.
+6. If a file changes by even one byte — a rebuild, a re-zip, a renamed
+   entry — the old scan no longer describes it. That is a new version
+   with a new tag, not a quiet replacement of the asset.
 
-3. Upload each zip to VirusTotal (drag it onto the upload page, or use the
-   file picker). No account is needed to upload and read a result.
-4. Publish, in the release notes, for each architecture: the file name, its
-   SHA-256, and the link to its VirusTotal result. The hash is what ties
-   the scan to the file: a reader can hash their download and check it is
-   the same bytes that were scanned.
-5. If a file changes by even one byte — a rebuild, a re-zip, a renamed
-   entry — the old scan no longer describes it. Recompute the hash and
-   scan again before publishing.
+Until the release workflow is in place, the same rules apply to CI
+artifacts by hand: download the exact x64 and x86 zips, compute
+`Get-FileHash .\<file>.zip -Algorithm SHA256` in PowerShell, upload each
+zip to VirusTotal, and record the hashes and result links below before
+announcing anything.
+
+The plugin checks GitHub once a day for a newer release and announces it
+in its panel, with a reminder to check the SHA-256 and VirusTotal link
+before installing. It never downloads or installs anything itself, which
+is why step 5 is not paperwork: the notice sends people to these notes.
 
 ## What the scan does and does not prove
 
@@ -52,6 +72,17 @@ If the hash differs, do not install it: you have different bytes from the
 ones that were scanned, whatever the file name says.
 
 ## Release history
+
+### 0.1.4.0 — awaiting VirusTotal scan
+
+Adds the daily update check: the panel and a short dialog announce a
+newer GitHub release, with skip-this-version and turn-off choices, and
+never download or install anything. CI artifacts for this version still
+need their VirusTotal scan before the release is announced: scan the
+exact x64 and x86 zips (by public URL once the first tagged release
+exists, by upload until then), then record each SHA-256 and result link
+here. Until then this version is not a published release, whatever the
+artifacts are called.
 
 ### 0.1.3.0 — awaiting VirusTotal scan
 

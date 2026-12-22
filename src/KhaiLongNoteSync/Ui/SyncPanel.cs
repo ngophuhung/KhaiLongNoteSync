@@ -268,6 +268,10 @@ namespace KhaiLongNoteSync.Ui
             private readonly Label _status = UiLayout.Wrapped("");
             private readonly Label _halt = UiLayout.Wrapped("");
             private readonly Panel _haltPanel = new Panel();
+            private readonly Label _update = UiLayout.Wrapped("");
+            private readonly Panel _updatePanel = new Panel();
+            private readonly Button _openRelease = UiLayout.Button(SyncStrings.ButtonOpenRelease);
+            private readonly Button _skipVersion = UiLayout.Button(SyncStrings.ButtonSkipVersion);
             private readonly Button _syncNow = UiLayout.Button(SyncStrings.ButtonSyncNow);
             private readonly Button _signIn = UiLayout.Button(SyncStrings.ButtonSignIn);
             private readonly Button _adopt = UiLayout.Button(SyncStrings.ButtonAdopt);
@@ -341,6 +345,26 @@ namespace KhaiLongNoteSync.Ui
                 _haltPanel.Controls.Add(haltStack);
                 _haltPanel.Visible = false;
 
+                // The update banner, same shape as the halt one: present
+                // only while a newer release is known and not skipped, so
+                // an empty strip never teaches people to ignore the area.
+                _updatePanel.Dock = DockStyle.Fill;
+                _updatePanel.AutoSize = true;
+                _updatePanel.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+                _updatePanel.BorderStyle = BorderStyle.FixedSingle;
+                _updatePanel.BackColor = SystemColors.Info;
+                _updatePanel.Padding = new Padding(10, 8, 10, 8);
+                _updatePanel.Margin = new Padding(0, 0, 0, 8);
+                var updateStack = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, AutoSize = true };
+                updateStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+                updateStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                updateStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                _update.ForeColor = SystemColors.InfoText;
+                updateStack.Controls.Add(_update, 0, 0);
+                updateStack.Controls.Add(UiLayout.Row(false, _openRelease, _skipVersion), 0, 1);
+                _updatePanel.Controls.Add(updateStack);
+                _updatePanel.Visible = false;
+
                 var searchRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 1 };
                 searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
                 searchRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55f));
@@ -358,15 +382,16 @@ namespace KhaiLongNoteSync.Ui
                 tip.SetToolTip(_search, SyncStrings.SearchHint);
 
                 var root = UiLayout.Stack();
-                for (int i = 0; i < 6; i++) root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                for (int i = 0; i < 7; i++) root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
                 root.Controls.Add(_account, 0, 0);
                 root.Controls.Add(_counts, 0, 1);
                 root.Controls.Add(_status, 0, 2);
                 root.Controls.Add(_haltPanel, 0, 3);
-                root.Controls.Add(UiLayout.Row(false, _syncNow, _signIn, _adopt, _export, _refresh), 0, 4);
-                root.Controls.Add(searchRow, 0, 5);
-                root.Controls.Add(_tabs, 0, 6);
+                root.Controls.Add(_updatePanel, 0, 4);
+                root.Controls.Add(UiLayout.Row(false, _syncNow, _signIn, _adopt, _export, _refresh), 0, 5);
+                root.Controls.Add(searchRow, 0, 6);
+                root.Controls.Add(_tabs, 0, 7);
                 Controls.Add(root);
 
                 _syncNow.Click += delegate { Act(delegate { TabSyncController.SyncNowInteractive(); }); };
@@ -374,6 +399,8 @@ namespace KhaiLongNoteSync.Ui
                 _adopt.Click += delegate { Act(delegate { TabSyncController.AdoptInteractive(); }); };
                 _export.Click += delegate { Act(delegate { TabSyncController.ExportAllInteractive(); }); };
                 _handleHalt.Click += delegate { Act(delegate { TabSyncController.ConfirmHaltInteractive(); }); };
+                _openRelease.Click += delegate { Act(delegate { TabSyncController.OpenKnownUpdatePage(); }); };
+                _skipVersion.Click += delegate { Act(delegate { TabSyncController.SkipKnownUpdate(); }); };
                 _refresh.Click += delegate { RefreshNow(); };
                 _search.TextChanged += delegate { RenderNotes(); };
                 _filter.SelectedIndexChanged += delegate
@@ -554,7 +581,13 @@ namespace KhaiLongNoteSync.Ui
                     _halt.Text = SyncStrings.HaltedBanner +
                         (string.IsNullOrEmpty(_snapshot.HaltDetail) ? "" : "\n\n" + _snapshot.HaltDetail);
 
+                _updatePanel.Visible = _snapshot.UpdateRelease != null;
+                if (_snapshot.UpdateRelease != null)
+                    _update.Text = SyncStrings.PanelUpdateAvailable(
+                        _snapshot.CurrentVersion ?? "?", _snapshot.UpdateRelease);
+
                 bool writable = !_snapshot.ReadOnlyInstance;
+                _skipVersion.Enabled = writable;
                 _syncNow.Enabled = writable && !_snapshot.Syncing;
                 _syncNow.Text = _snapshot.Syncing ? SyncStrings.ButtonSyncing : SyncStrings.ButtonSyncNow;
                 _adopt.Enabled = writable;

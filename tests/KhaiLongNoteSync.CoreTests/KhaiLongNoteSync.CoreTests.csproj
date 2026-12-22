@@ -114,6 +114,9 @@
     <Compile Include="..\..\src\KhaiLongNoteSync\Core\StartupSafety.cs">
       <Link>Core\StartupSafety.cs</Link>
     </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\UpdateCheck.cs">
+      <Link>Core\UpdateCheck.cs</Link>
+    </Compile>
   </ItemGroup>
 
   <ItemGroup>
@@ -154,6 +157,7 @@
     <Compile Include="StartupSafetyTests.cs" />
     <Compile Include="TroubleTests.cs" />
     <Compile Include="TwoMachineTests.cs" />
+    <Compile Include="UpdateCheckTests.cs" />
   </ItemGroup>
 
   <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />

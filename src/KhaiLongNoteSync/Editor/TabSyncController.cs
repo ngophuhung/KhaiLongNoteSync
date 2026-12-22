@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Reflection;
 using System.IO;
 using System.Text;
 using System.Threading;
@@ -39,6 +41,8 @@ namespace KhaiLongNoteSync.Editor
         public bool ReadOnlyInstance;
         public string HaltDetail;
         public int AdoptionWaiting;
+        public string CurrentVersion;
+        public ReleaseInfo UpdateRelease;
     }
 
     /// <summary>
@@ -109,6 +113,13 @@ namespace KhaiLongNoteSync.Editor
         private static bool _autoOpenNew = true;
         private static int _autoOpenLimit = 50;
         private static string _haltShownFor;
+        private static bool _updateCheckEnabled = true;
+        private static DateTime? _updateLastCheckUtc;
+        private static string _updateSkippedVersion;
+        private static ReleaseInfo _knownUpdate;
+        private static bool _updateChecking;
+        private static bool _updateCheckedThisSession;
+        private static DateTime _nextUpdateCheckUtc = DateTime.MaxValue;
 
         public static string LastRunStatus
         {
@@ -121,6 +132,20 @@ namespace KhaiLongNoteSync.Editor
         }
 
         public static bool AutoNewTabs { get { return _autoNewTabs; } }
+        public static bool UpdateCheckEnabled { get { return _updateCheckEnabled; } }
+
+        public static string CurrentVersion
+        {
+            get
+            {
+                try
+                {
+                    Version version = Assembly.GetExecutingAssembly().GetName().Version;
+                    return version == null ? "0.0.0.0" : version.ToString();
+                }
+                catch (Exception) { return "0.0.0.0"; }
+            }
+        }
 
         // ---- lifecycle -----------------------------------------------------
 
@@ -249,6 +274,14 @@ namespace KhaiLongNoteSync.Editor
                 _timer.Tick += delegate { Tick(); };
                 _timer.Start();
 
+                if (!_readOnly)
+                {
+                    // The daily update check waits well past startup and
+                    // runs on its own thread; a slow proxy must never be
+                    // something Notepad++ waits for. The first sync usually
+                    // triggers it sooner, in FinishSync.
+                    _nextUpdateCheckUtc = DateTime.UtcNow.AddSeconds(60);
+                }
                 if (!_readOnly && SignedIn())
                 {
                     // Not inside NPPN_READY itself. The first sync waits for
@@ -301,6 +334,28 @@ namespace KhaiLongNoteSync.Editor
                 object limit;
                 if (obj.TryGetValue("autoOpenLimit", out limit) && limit is long)
                     _autoOpenLimit = (int)Math.Max(0, Math.Min(500, (long)limit));
+                _updateCheckEnabled = Json.GetBool(obj, "updateCheckEnabled", true);
+                DateTime lastCheck;
+                if (CoreUtil.TryParseUtc(Json.GetString(obj, "updateLastCheckUtc"), out lastCheck))
+                    _updateLastCheckUtc = lastCheck;
+                _updateSkippedVersion = Json.GetString(obj, "updateSkippedVersion");
+                string knownVersion = Json.GetString(obj, "updateKnownVersion");
+                if (knownVersion != null &&
+                    UpdateCheck.CompareVersions(knownVersion, CurrentVersion) > 0 &&
+                    (_updateSkippedVersion == null ||
+                     UpdateCheck.CompareVersions(knownVersion, _updateSkippedVersion) > 0))
+                {
+                    DateTime published;
+                    _knownUpdate = new ReleaseInfo
+                    {
+                        Version = UpdateCheck.NormaliseVersion(knownVersion) ?? knownVersion,
+                        Tag = Json.GetString(obj, "updateKnownTag"),
+                        HtmlUrl = UpdateCheck.SafeReleaseUrl(Json.GetString(obj, "updateKnownUrl")),
+                        PublishedUtc = CoreUtil.TryParseUtc(
+                            Json.GetString(obj, "updateKnownPublishedUtc"), out published)
+                            ? (DateTime?)published : null,
+                    };
+                }
             }
             catch (Exception ex) { SpikeLog.WriteException("sync_settings_load", ex); }
         }
@@ -314,6 +369,15 @@ namespace KhaiLongNoteSync.Editor
                     { "autoNewTabs", _autoNewTabs },
                     { "autoOpenNewNotes", _autoOpenNew },
                     { "autoOpenLimit", (long)_autoOpenLimit },
+                    { "updateCheckEnabled", _updateCheckEnabled },
+                    { "updateLastCheckUtc", _updateLastCheckUtc.HasValue
+                        ? CoreUtil.ToUtcString(_updateLastCheckUtc.Value) : null },
+                    { "updateSkippedVersion", _updateSkippedVersion },
+                    { "updateKnownVersion", _knownUpdate == null ? null : _knownUpdate.Version },
+                    { "updateKnownTag", _knownUpdate == null ? null : _knownUpdate.Tag },
+                    { "updateKnownUrl", _knownUpdate == null ? null : _knownUpdate.HtmlUrl },
+                    { "updateKnownPublishedUtc", _knownUpdate != null && _knownUpdate.PublishedUtc.HasValue
+                        ? CoreUtil.ToUtcString(_knownUpdate.PublishedUtc.Value) : null },
                 }));
             }
             catch (Exception ex) { SpikeLog.WriteException("sync_settings_save", ex); }
@@ -595,6 +659,8 @@ namespace KhaiLongNoteSync.Editor
                         current.NoteId != null)
                         TryApplyPendingCurrent(current);
                 }
+                if (!_readOnly && !_updateCheckedThisSession && now >= _nextUpdateCheckUtc)
+                    StartUpdateCheck(false);
                 if (_readOnly || _syncing || !SignedIn()) return;
                 if (_pushDueUtc.HasValue && now >= _pushDueUtc.Value)
                 {
@@ -891,6 +957,7 @@ namespace KhaiLongNoteSync.Editor
                     report.Status != Codes.RunCompleted || report.Conflicts > 0 ||
                     report.Blocked > 0 || report.ReviewItems.Count > 0, true);
             }
+            if (!_updateCheckedThisSession) StartUpdateCheck(false);
             if (!_adoptionCheckedThisSession && report.Status == Codes.RunCompleted &&
                 (reason == "sign-in" || reason == "periodic-full" || reason == "account-changed"))
             {
@@ -1067,6 +1134,8 @@ namespace KhaiLongNoteSync.Editor
                 }
                 snapshot.MachineName = _machine.MachineName;
                 snapshot.AdoptionWaiting = _adoptionWaiting;
+                snapshot.CurrentVersion = CurrentVersion;
+                snapshot.UpdateRelease = _knownUpdate;
                 snapshot.LastSyncUtc = _lastSyncUtc;
                 if (_lastReport != null)
                 {
@@ -1262,6 +1331,154 @@ namespace KhaiLongNoteSync.Editor
             _autoNewTabs = !_autoNewTabs;
             SaveSettings();
             Info(_autoNewTabs ? SyncStrings.AutoNewTabsOn : SyncStrings.AutoNewTabsOff);
+        }
+
+        // ---- update check -----------------------------------------------------
+        //
+        // A notice, never an installer: one public GitHub API call, at most
+        // once a day, on a background thread, and every failure is a log
+        // line. The repository has no published release yet, so today the
+        // correct behaviour is silence; the day the first release appears,
+        // the panel and one dialog say so and point at the release page,
+        // where the SHA-256 and VirusTotal link live.
+
+        public static void CommandCheckUpdates()
+        {
+            EnsureInitialised();
+            if (_local == null) { Info(SyncStrings.UpdateCheckFailed); return; }
+            if (!_updateCheckEnabled)
+            {
+                // The menu item still checks by hand; it just says first
+                // that the daily check is off, so the two are not confused.
+                Info(SyncStrings.UpdateCheckOff);
+            }
+            StartUpdateCheck(true);
+        }
+
+        public static void CommandToggleUpdateCheck()
+        {
+            EnsureInitialised();
+            _updateCheckEnabled = !_updateCheckEnabled;
+            if (!_updateCheckEnabled) _knownUpdate = null;
+            SaveSettings();
+            SyncPanel.RefreshPanel();
+            Info(_updateCheckEnabled
+                ? SyncStrings.MenuAutoUpdateCheck + ": " + SyncStrings.OpenYes
+                : SyncStrings.UpdateCheckOff);
+        }
+
+        public static void SkipKnownUpdate()
+        {
+            if (_knownUpdate == null || _readOnly) return;
+            _updateSkippedVersion = _knownUpdate.Version;
+            string version = _knownUpdate.Version;
+            _knownUpdate = null;
+            SaveSettings();
+            SyncPanel.RefreshPanel();
+            Info(SyncStrings.UpdateSkippedDone(version));
+        }
+
+        public static void OpenKnownUpdatePage()
+        {
+            if (_knownUpdate != null) OpenReleasePage(_knownUpdate.HtmlUrl);
+        }
+
+        private static void OpenReleasePage(string url)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(UpdateCheck.SafeReleaseUrl(url))
+                {
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception ex) { SpikeLog.WriteException("update_open_release", ex); }
+        }
+
+        private static void StartUpdateCheck(bool interactive)
+        {
+            if (_local == null || _readOnly || _updateChecking) return;
+            if (!interactive &&
+                !UpdateCheck.IsDue(_updateCheckEnabled, _updateLastCheckUtc, DateTime.UtcNow))
+            {
+                _updateCheckedThisSession = true;
+                return;
+            }
+            _updateChecking = true;
+            _updateCheckedThisSession = true;
+            _updateLastCheckUtc = DateTime.UtcNow;
+            SaveSettings();
+            string current = CurrentVersion;
+            string skipped = _updateSkippedVersion;
+            var thread = new Thread(new ThreadStart(delegate
+            {
+                UpdateCheckResult result = null;
+                try
+                {
+                    var transport = new HttpClientTransport(TimeSpan.FromSeconds(15));
+                    HttpResponseData response = transport.Send(
+                        new HttpRequestData("GET", UpdateCheck.LatestReleaseApiUrl)
+                            .Header("Accept", "application/vnd.github+json")
+                            .Header("User-Agent", "KhaiLongNoteSync/" + current));
+                    result = UpdateCheck.Evaluate(response.Status, response.BodyText,
+                        current, skipped);
+                }
+                catch (Exception ex)
+                {
+                    // Offline, a proxy that says no, a timeout: all the same
+                    // to the user, which is nothing at all.
+                    SpikeLog.WriteException("update_check", ex);
+                    result = new UpdateCheckResult { Code = "check-failed" };
+                }
+                Post(delegate { FinishUpdateCheck(result, interactive); });
+            }));
+            thread.IsBackground = true;
+            thread.Start();
+        }
+
+        private static void FinishUpdateCheck(UpdateCheckResult result, bool interactive)
+        {
+            _updateChecking = false;
+            if (result == null) result = new UpdateCheckResult { Code = "check-failed" };
+            SpikeLog.Write("update_check", "result", result.Code,
+                "http_status", result.HttpStatus,
+                "version", result.Release == null ? "none" : result.Release.Version,
+                "current", CurrentVersion);
+            if (result.Code == "update-available")
+            {
+                _knownUpdate = result.Release;
+                SaveSettings();
+                SyncPanel.RefreshPanel();
+                string choice = SyncDialogs.ShowUpdateAvailable(CurrentVersion, result.Release);
+                if (choice == "open") OpenReleasePage(result.Release.HtmlUrl);
+                else if (choice == "skip") SkipKnownUpdate();
+                else if (choice == "off")
+                {
+                    _updateCheckEnabled = false;
+                    _knownUpdate = null;
+                    SaveSettings();
+                    SyncPanel.RefreshPanel();
+                }
+                return;
+            }
+            if (result.Code == "up-to-date" || result.Code == "no-release" ||
+                result.Code == "skipped-version")
+            {
+                if (_knownUpdate != null &&
+                    (result.Release == null ||
+                     UpdateCheck.CompareVersions(_knownUpdate.Version, CurrentVersion) <= 0))
+                {
+                    _knownUpdate = null;
+                    SaveSettings();
+                }
+                SyncPanel.RefreshPanel();
+            }
+            if (!interactive) return;
+            if (result.Code == "up-to-date") Info(SyncStrings.UpdateUpToDate(CurrentVersion));
+            else if (result.Code == "no-release") Info(SyncStrings.UpdateNoRelease(CurrentVersion));
+            else if (result.Code == "skipped-version" && result.Release != null)
+                Info(SyncStrings.UpdateSkippedDone(result.Release.Version));
+            else Info(SyncStrings.UpdateCheckFailed);
         }
 
         public static void OpenNote(string noteId)

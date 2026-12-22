@@ -80,6 +80,136 @@ namespace KhaiLongNoteSync.Ui
         {
             get { return Pick("Adopt new tabs that have text", "Tự nhận tab mới có nội dung"); }
         }
+        public static string MenuCheckUpdates
+        {
+            get { return Pick("Check for a new version...", "Kiểm tra bản mới..."); }
+        }
+        /// <summary>A ticked item, like the one above it.</summary>
+        public static string MenuAutoUpdateCheck
+        {
+            get { return Pick("Check for a new version daily", "Tự kiểm tra bản mới mỗi ngày"); }
+        }
+
+        // ---- the update notice ------------------------------------------------
+        //
+        // A notice, never an installer. The wording says what the plugin
+        // will not do — download, replace, restart — because "update
+        // available" from software that then does those things quietly is
+        // exactly the habit this plugin asks people not to trust.
+
+        public static string UpdateTitle
+        {
+            get { return Pick("A new version is out", "Đã có bản mới"); }
+        }
+
+        public static string UpdateBody(string currentVersion, ReleaseInfo release)
+        {
+            string published = release.PublishedUtc.HasValue
+                ? FormatTimeUtc(release.PublishedUtc) : NoTime;
+            return Pick(
+                "KhaiLongNoteSync " + release.Version + " was published on " + published +
+                ". This machine is running " + currentVersion + ".\n\n" +
+                "The plugin won't download or install it for you. Open the release page, " +
+                "check the SHA-256 of the zip you download against the release notes and " +
+                "open the VirusTotal link there before installing, then copy the new " +
+                "KhaiLongNoteSync folder into Notepad++'s plugins folder as usual.\n\n" +
+                "Skipping this version silences this notice until a newer one appears. " +
+                "Turning the daily check off silences it for good; the menu can still " +
+                "check by hand whenever you like.",
+                "KhaiLongNoteSync " + release.Version + " đã phát hành ngày " + published +
+                ". Máy này đang chạy bản " + currentVersion + ".\n\n" +
+                "Plugin sẽ không tự tải hay tự cài bản mới cho bạn. Bạn mở trang phát hành, " +
+                "đối chiếu SHA-256 của file zip tải về với ghi chú phát hành và mở link " +
+                "VirusTotal ở đó trước khi cài, rồi chép thư mục KhaiLongNoteSync mới vào " +
+                "thư mục plugins của Notepad++ như thường lệ nhé.\n\n" +
+                "Bỏ qua phiên bản này thì thông báo im lặng tới khi có bản mới hơn. Tắt " +
+                "kiểm tra mỗi ngày thì nó im lặng hẳn; menu vẫn kiểm tra tay được bất cứ " +
+                "lúc nào bạn muốn.");
+        }
+
+        public static string ButtonOpenRelease
+        {
+            get { return Pick("Open the release page", "Mở trang phát hành"); }
+        }
+        public static string ButtonSkipVersion
+        {
+            get { return Pick("Skip this version", "Bỏ qua phiên bản này"); }
+        }
+        public static string ButtonTurnOffUpdateCheck
+        {
+            get { return Pick("Stop checking daily", "Thôi kiểm tra mỗi ngày"); }
+        }
+
+        public static string PanelUpdateAvailable(string currentVersion, ReleaseInfo release)
+        {
+            string published = release.PublishedUtc.HasValue
+                ? FormatTimeUtc(release.PublishedUtc) : NoTime;
+            return Pick(
+                "A new version is out: " + release.Version + ", published " + published +
+                ". This machine runs " + currentVersion + ". The plugin won't install it " +
+                "for you — open the release page and check the SHA-256 and VirusTotal " +
+                "link in the notes before installing.",
+                "Đã có bản mới: " + release.Version + ", phát hành " + published +
+                ". Máy này đang chạy bản " + currentVersion + ". Plugin sẽ không tự cài " +
+                "cho bạn đâu — bạn mở trang phát hành và đối chiếu SHA-256 cùng link " +
+                "VirusTotal trong ghi chú trước khi cài nhé.");
+        }
+
+        public static string UpdateUpToDate(string currentVersion)
+        {
+            return Pick(
+                "This machine is running " + currentVersion + ", and GitHub has nothing " +
+                "newer published. Nothing to do.",
+                "Máy này đang chạy bản " + currentVersion + ", và GitHub chưa phát hành " +
+                "bản nào mới hơn cả. Không có gì phải làm đâu ạ.");
+        }
+
+        public static string UpdateNoRelease(string currentVersion)
+        {
+            return Pick(
+                "This machine is running " + currentVersion + ". No version has been " +
+                "published on GitHub yet, so there is nothing newer to install. The " +
+                "daily check stays quiet until the first release appears.",
+                "Máy này đang chạy bản " + currentVersion + ". Chưa có phiên bản nào " +
+                "được phát hành trên GitHub cả, nên chưa có bản mới hơn để cài. Kiểm " +
+                "tra mỗi ngày sẽ im lặng tới khi bản phát hành đầu tiên xuất hiện.");
+        }
+
+        public static string UpdateCheckFailed
+        {
+            get
+            {
+                return Pick(
+                    "The check couldn't reach GitHub just now, or GitHub asked it to slow " +
+                    "down. Nothing is wrong with your notes; the plugin will try again " +
+                    "tomorrow, and this menu item can retry whenever you like.",
+                    "Lượt kiểm tra vừa rồi chưa tới được GitHub, hoặc GitHub bảo nó chậm " +
+                    "lại. Ghi chú của bạn không sao cả; plugin sẽ thử lại vào ngày mai, " +
+                    "và mục menu này thử lại được bất cứ lúc nào bạn muốn.");
+            }
+        }
+
+        public static string UpdateCheckOff
+        {
+            get
+            {
+                return Pick(
+                    "Daily update checks are off, so the plugin won't ask GitHub about new " +
+                    "versions on its own. This menu item still checks by hand, and the " +
+                    "ticked menu item below it turns the daily check back on.",
+                    "Kiểm tra bản mới mỗi ngày đang tắt, nên plugin sẽ không tự hỏi GitHub " +
+                    "về bản mới nữa. Mục menu này vẫn kiểm tra tay được, và mục menu có " +
+                    "dấu tích ngay dưới nó bật kiểm tra mỗi ngày trở lại.");
+            }
+        }
+
+        public static string UpdateSkippedDone(string version)
+        {
+            return Pick(
+                "Version " + version + " won't be announced again. A newer one still will.",
+                "Phiên bản " + version + " sẽ không được thông báo lại nữa. Bản mới hơn " +
+                "thì vẫn được thông báo ạ.");
+        }
 
         // ---- the coordinator's plain messages --------------------------------
 

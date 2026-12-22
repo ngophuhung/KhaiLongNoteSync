@@ -502,6 +502,44 @@ namespace KhaiLongNoteSync.Ui
             }
         }
 
+        /// <summary>
+        /// The update notice. Four buttons, each naming its whole effect:
+        /// open the release page in the browser, skip this version, stop
+        /// the daily check, or just close. Enter and Escape close, because
+        /// the safe answer to "a new version exists" is always "noted".
+        /// </summary>
+        /// <returns>"open", "skip", "off" or "close".</returns>
+        public static string ShowUpdateAvailable(string currentVersion, ReleaseInfo release)
+        {
+            using (var form = UiLayout.Dialog(SyncStrings.UpdateTitle, 640, 460))
+            {
+                var text = UiLayout.ReadOnlyText(SyncStrings.UpdateBody(currentVersion, release));
+                text.BorderStyle = BorderStyle.None;
+                text.BackColor = SystemColors.Window;
+                string choice = "close";
+                Button open = UiLayout.Button(SyncStrings.ButtonOpenRelease);
+                Button skip = UiLayout.Button(SyncStrings.ButtonSkipVersion);
+                Button off = UiLayout.Button(SyncStrings.ButtonTurnOffUpdateCheck);
+                Button close = UiLayout.Button(SyncStrings.ButtonClose);
+                open.Click += delegate { choice = "open"; form.Close(); };
+                skip.Click += delegate { choice = "skip"; form.Close(); };
+                off.Click += delegate { choice = "off"; form.Close(); };
+                close.Click += delegate { choice = "close"; form.Close(); };
+
+                var root = UiLayout.Stack();
+                root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+                root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                root.Controls.Add(text, 0, 0);
+                root.Controls.Add(UiLayout.Row(true, open, skip, off, close), 0, 1);
+                form.Controls.Add(root);
+                form.AcceptButton = close;
+                form.CancelButton = close;
+                form.Shown += delegate { close.Focus(); };
+                form.ShowDialog();
+                return choice;
+            }
+        }
+
         public static void ShowAdoptionResult(int adopted, int skipped, List<string> problems, string backupFolder)
         {
             ShowReport(SyncStrings.AdoptionResultTitle,

@@ -123,7 +123,15 @@ namespace KhaiLongNoteSync.Google
     {
         private readonly HttpClient _client;
 
-        public HttpClientTransport()
+        public HttpClientTransport() : this(TimeSpan.FromMinutes(3))
+        {
+        }
+
+        /// <summary>
+        /// A caller that would rather give up than wait — the daily update
+        /// check, which nobody is watching — passes its own patience.
+        /// </summary>
+        public HttpClientTransport(TimeSpan timeout)
         {
             try
             {
@@ -144,7 +152,7 @@ namespace KhaiLongNoteSync.Google
             // legitimately slow. A dead connection usually fails much sooner
             // than this; the timeout exists so a hung one cannot hold a sync
             // run forever.
-            _client.Timeout = TimeSpan.FromMinutes(3);
+            _client.Timeout = timeout;
             _client.DefaultRequestHeaders.UserAgent.ParseAdd("KhaiLongNoteSync/0.1");
         }
 

@@ -118,6 +118,7 @@
     <Compile Include="Core\SecretGuard.cs" />
     <Compile Include="Core\StartupSafety.cs" />
     <Compile Include="Core\SyncEngine.cs" />
+    <Compile Include="Core\UpdateCheck.cs" />
   </ItemGroup>
 
   <ItemGroup>

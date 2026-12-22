@@ -15,7 +15,7 @@
 > Đây là phần quan trọng trước khi bạn tin nó với bất cứ thứ gì: lần đăng
 > nhập thật vào tài khoản Google thật đã thành công ngày 22/12/2026, qua cả
 > màn hình đồng ý, nhưng đồng bộ giữa hai máy thật vẫn đang được kiểm chứng.
-> Logic có thể làm mất ghi chú được phủ bởi 157 test tự động, và plugin build
+> Logic có thể làm mất ghi chú được phủ bởi 165 test tự động, và plugin build
 > sạch trong CI. Hãy thử bằng một ghi chú vô hại trước. Đừng nhận nuôi cả một
 > màn hình tab nháp cũ ngay ở vòng đầu.
 >
@@ -199,6 +199,16 @@ và [RELEASE.md](RELEASE.md) nói thẳng nó chứng minh được gì và khô
 minh được gì. Mã băm và link quét của từng bản nằm ở
 [lịch sử phát hành](RELEASE.md#release-history) — bản 0.1.2.0, quét ngày
 22/12/2026, cả hai kiến trúc đều 0/67.
+
+**Bản mới tự thông báo, không tự cài.** Mỗi ngày một lần, sau lượt đồng bộ
+đầu, plugin hỏi API công khai của GitHub xem có bản phát hành mới hơn
+không — không token, không tài khoản, và lượt kiểm tra lỗi hay bị giới hạn
+tần suất chỉ là một dòng nhật ký, không phải hộp thoại làm phiền. Khi có
+bản mới, panel hiện rõ và một hộp thoại ngắn đưa nút mở trang phát hành,
+bỏ qua phiên bản đó, hoặc tắt kiểm tra mỗi ngày. Cập nhật vẫn là tải zip
+từ trang phát hành, đối chiếu SHA-256 và link VirusTotal như trên, rồi chép
+thư mục đè lên bản cũ. Một plugin lặng lẽ tải mã từ mạng về chạy thì đáng
+bị mọi hãng antivirus gắn cờ.
 
 ## Tự build từ mã nguồn
 
