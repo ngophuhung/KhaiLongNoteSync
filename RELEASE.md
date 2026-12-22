@@ -95,6 +95,13 @@ content. The summary carries account, machine, note count, held-back
 count, last sync and the Drive revision counts. A line in the panel
 confirms the copy.
 
+The About box now says which version is running, taken from the
+assembly rather than a remembered string, with the loaded DLL's
+architecture, the signed-in account, this machine's name, and buttons
+to the home page and the releases. The diagnostic log folder is
+"logs" from this version; older logs stay in the previous folder,
+untouched.
+
 CI artifacts for this version still need their VirusTotal scan before
 the release is announced: scan the exact x64 and x86 zips, then record
 each SHA-256 and result link here. Until then this version is not a

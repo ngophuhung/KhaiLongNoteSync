@@ -109,6 +109,7 @@
          sources compile into the net48 test program in this solution and into
          a net8.0 one on Linux, which is what keeps the logic that can lose a
          note under test. Compiled straight in, so the plugin stays one DLL. -->
+    <Compile Include="Core\AboutText.cs" />
     <Compile Include="Core\AccountMenu.cs" />
     <Compile Include="Core\EditorLogic.cs" />
     <Compile Include="Core\Envelope.cs" />
@@ -136,6 +137,7 @@
     <Compile Include="Google\GoogleSettings.cs" />
     <Compile Include="Google\LoopbackSignIn.cs" />
     <Compile Include="Windows\DpapiSecretProtector.cs" />
+    <Compile Include="Ui\AboutDialog.cs" />
     <Compile Include="Ui\GoogleCommands.cs" />
     <Compile Include="Ui\GoogleDialogs.cs" />
     <Compile Include="Ui\GoogleStrings.cs" />

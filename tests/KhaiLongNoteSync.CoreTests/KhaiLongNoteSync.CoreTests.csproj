@@ -87,6 +87,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\AboutText.cs">
+      <Link>Core\AboutText.cs</Link>
+    </Compile>
     <Compile Include="..\..\src\KhaiLongNoteSync\Core\AccountMenu.cs">
       <Link>Core\AccountMenu.cs</Link>
     </Compile>
@@ -151,6 +154,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="AboutTextTests.cs" />
     <Compile Include="AccountMenuTests.cs" />
     <Compile Include="DriveTests.cs" />
     <Compile Include="EditorLogicTests.cs" />

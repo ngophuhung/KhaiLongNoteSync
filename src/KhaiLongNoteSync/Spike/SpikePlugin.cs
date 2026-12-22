@@ -63,7 +63,7 @@ namespace KhaiLongNoteSync.Spike
                     _pluginDir = Path.Combine(Path.GetTempPath(), "KhaiLongNoteSync");
                     BootLog.Write("boot_inert_no_writable_root");
                 }
-                _logDir = Path.Combine(_pluginDir, "spike-logs");
+                _logDir = Path.Combine(_pluginDir, "logs"); // was spike-logs before 0.1.7; old logs stay where they are
                 BootLog.Guard("init_spike_log", delegate { SpikeLog.Init(_logDir); });
                 Ui.GoogleCommands.Init(_pluginDir);
 
@@ -950,8 +950,7 @@ namespace KhaiLongNoteSync.Spike
             Guard("menu_about", delegate
             {
                 SpikeLog.Write("menu", "command", "about");
-                MessageBox.Show(Strings.AboutText, Strings.Caption,
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                Ui.AboutDialog.Show();
             });
         }
     }

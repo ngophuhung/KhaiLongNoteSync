@@ -1,6 +1,6 @@
 namespace KhaiLongNoteSync.Spike
 {
-    /// <summary>The two interface languages the spike ships.</summary>
+    /// <summary>The two interface languages the plugin ships.</summary>
     internal enum UiLanguage
     {
         English,
@@ -51,7 +51,6 @@ namespace KhaiLongNoteSync.Spike
         public string ExportDonePrefix;
         public string ExportNote;
         public string ErrorPrefix;
-        public string AboutText;
         public string TestFileContent;
 
         /// <summary>Shown in the language the user just picked, never the old one.</summary>
@@ -127,7 +126,6 @@ namespace KhaiLongNoteSync.Spike
         public static string ExportDonePrefix { get { return _current.ExportDonePrefix; } }
         public static string ExportNote { get { return _current.ExportNote; } }
         public static string ErrorPrefix { get { return _current.ErrorPrefix; } }
-        public static string AboutText { get { return _current.AboutText; } }
         public static string TestFileContent { get { return _current.TestFileContent; } }
         public static string ExportDialogTitle { get { return _current.ExportDialogTitle; } }
         public static string ExportFilter { get { return _current.ExportFilter; } }
@@ -174,16 +172,6 @@ namespace KhaiLongNoteSync.Spike
                 "Open it and have a look before you send it anywhere.",
             ErrorPrefix = "KhaiLongNoteSync hit an error (it's in the log, and Notepad++ is fine):\n",
 
-            AboutText =
-                "KhaiLongNoteSync — unsaved note tabs that follow you between machines.\n\n" +
-                "Signed in, a new note tab with text becomes a synced note in the plugin's hidden " +
-                "Drive folder; tabs already open at startup are never adopted quietly and wait for " +
-                "the adoption dialog. Conflicts keep both versions, closing a tab deletes nothing, " +
-                "and the sync panel shows every note and everything that needs a person.\n\n" +
-                "The detailed diagnostic log is off by default. When you turn it on it records " +
-                "metadata and sync outcomes, never note text. Logs live in the plugin config folder, " +
-                "under KhaiLongNoteSync\\spike-logs. Before sharing one, use \"Export the log with " +
-                "paths hidden\".",
 
             TestFileContent =
                 "KhaiLongNoteSync diagnostic test file.\n" +
@@ -243,15 +231,6 @@ namespace KhaiLongNoteSync.Spike
                 "Hãy mở xem lại trước khi gửi đi đâu.",
             ErrorPrefix = "KhaiLongNoteSync gặp lỗi (đã ghi vào nhật ký, Notepad++ không sao):\n",
 
-            AboutText =
-                "KhaiLongNoteSync — tab ghi chú chưa lưu đi theo bạn giữa các máy.\n\n" +
-                "Khi đã đăng nhập, tab ghi chú mới có chữ sẽ thành ghi chú đồng bộ trong vùng ẩn của " +
-                "plugin trên Drive; tab đã mở sẵn lúc khởi động không bao giờ bị nhận nuôi âm thầm và " +
-                "chờ hộp thoại nhận nuôi. Xung đột giữ cả hai bản, đóng tab không xóa gì cả, và panel " +
-                "đồng bộ hiện mọi ghi chú cùng mọi việc cần một con người quyết.\n\n" +
-                "Nhật ký chẩn đoán chi tiết tắt mặc định. Khi bạn bật, nó ghi metadata và kết quả đồng " +
-                "bộ, không bao giờ ghi nội dung ghi chú. Nhật ký nằm trong thư mục cấu hình plugin, mục " +
-                "KhaiLongNoteSync\\spike-logs. Trước khi chia sẻ, hãy dùng \"Xuất nhật ký đã che đường dẫn\".",
 
             TestFileContent =
                 "File thử chẩn đoán của KhaiLongNoteSync.\n" +
