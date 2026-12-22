@@ -46,10 +46,12 @@ jobs:
           $tag = "${{ github.ref_name }}"
           $version = $tag.TrimStart('v')
           $assemblyInfo = Get-Content src/KhaiLongNoteSync/Properties/AssemblyInfo.cs -Raw
-          if ($assemblyInfo -notmatch 'AssemblyVersion\("([0-9.]+)"\)') {
+          # -match, not -notmatch: only -match populates $Matches in PowerShell.
+          if ($assemblyInfo -match 'AssemblyVersion\("([0-9.]+)"\)') {
+            $compiled = $Matches[1]
+          } else {
             throw "No AssemblyVersion found in AssemblyInfo.cs"
           }
-          $compiled = $Matches[1]
           # Tag v0.1.4 matches AssemblyVersion 0.1.4.0; v0.1.4.0 matches too.
           if ($compiled -ne $version -and $compiled -ne "$version.0") {
             throw "Tag $tag does not match AssemblyVersion $compiled. Bump AssemblyInfo.cs, or tag the version that is actually in the code."
