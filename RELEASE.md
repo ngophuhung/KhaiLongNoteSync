@@ -84,7 +84,7 @@ ones that were scanned, whatever the file name says.
 
 ## Release history
 
-### 0.1.7.0 — awaiting VirusTotal scan
+### 0.1.7.0 — scanned 2026-12-22
 
 The Google account menu now describes the account as it stands, in the
 same session: signed in, the account item names the account
@@ -113,10 +113,21 @@ to the home page and the releases. The diagnostic log folder is
 "logs" from this version; older logs stay in the previous folder,
 untouched.
 
-CI artifacts for this version still need their VirusTotal scan before
-the release is announced: scan the exact x64 and x86 zips, then record
-each SHA-256 and result link here. Until then this version is not a
-published release.
+Published as the
+[v0.1.7 GitHub Release](https://github.com/ngophuhung/KhaiLongNoteSync/releases/tag/v0.1.7),
+the first release the automatic workflow produced on its own: the push
+that landed the workflow built both zips first and only then created
+the tag and the release. Both release zips were scanned on VirusTotal
+on 2026-12-22 and came back clean: **0/67** on x64 and **0/68** on
+x86, no engine detected anything in either zip that day. The hash of
+each scanned file matches the table in the release notes, so the scan
+covers the exact bytes people download. As above, that is evidence,
+not a certificate.
+
+| File | SHA-256 | VirusTotal |
+| --- | --- | --- |
+| `KhaiLongNoteSync-v0.1.7-x64.zip` | `bad21c2df2b1f003a3de6eaf41606a340e51902a50c42fc72f94f28145172c4b` | [0/67, 2026-12-22 07:42 UTC](https://www.virustotal.com/gui/file/bad21c2df2b1f003a3de6eaf41606a340e51902a50c42fc72f94f28145172c4b) |
+| `KhaiLongNoteSync-v0.1.7-x86.zip` | `05bcedf9a6eebfac220a2fd911cd80525c4c55548ce5dde99483e7ca132dc890` | [0/68, 2026-12-22 07:43 UTC](https://www.virustotal.com/gui/file/05bcedf9a6eebfac220a2fd911cd80525c4c55548ce5dde99483e7ca132dc890) |
 
 ### 0.1.6.0 — scanned 2026-12-22
 

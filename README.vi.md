@@ -197,10 +197,10 @@ VirusTotal để xem bản quét của đúng những byte đó. Quét sạch ng
 đó nhiều hãng không phát hiện gì; đó là bằng chứng, không phải chứng nhận,
 và [RELEASE.md](RELEASE.md) nói thẳng nó chứng minh được gì và không chứng
 minh được gì. Mã băm và link quét của từng bản nằm ở
-[lịch sử phát hành](RELEASE.md#release-history) — bản 0.1.6.0, quét ngày
-22/12/2026, cả hai kiến trúc đều 0/68
-([x64](https://www.virustotal.com/gui/file/e5a58fb42ea3dbc8d87dc29bdf48905aa690af9f84162d32f9d6330729f7f897),
-[x86](https://www.virustotal.com/gui/file/814f8d5f8795c1ad819ecada959a04138210eb099200ee168357d4b14e22a401)).
+[lịch sử phát hành](RELEASE.md#release-history) — bản 0.1.7.0, quét ngày
+22/12/2026, x64 là 0/67 và x86 là 0/68
+([x64](https://www.virustotal.com/gui/file/bad21c2df2b1f003a3de6eaf41606a340e51902a50c42fc72f94f28145172c4b),
+[x86](https://www.virustotal.com/gui/file/05bcedf9a6eebfac220a2fd911cd80525c4c55548ce5dde99483e7ca132dc890)).
 
 Phát hành là tự động: nâng số phiên bản trong code rồi đẩy lên `main` là workflow dựng hai zip trước, xong mới tạo thẻ và bản phát hành, không bao giờ có bản phát hành trống chờ file. Lượt đẩy không nâng phiên bản thì không phát hành gì cả.
 

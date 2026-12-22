@@ -211,10 +211,10 @@ scan means many engines detected nothing that day; it is evidence, not a
 certificate, and [RELEASE.md](RELEASE.md) says plainly what it does and
 does not prove, including what happens when an engine flags a release.
 The hashes and scan links for each release live in the
-[release history](RELEASE.md#release-history) — version 0.1.6.0, scanned
-2026-12-22, came back 0/68 on both architectures
-([x64](https://www.virustotal.com/gui/file/e5a58fb42ea3dbc8d87dc29bdf48905aa690af9f84162d32f9d6330729f7f897),
-[x86](https://www.virustotal.com/gui/file/814f8d5f8795c1ad819ecada959a04138210eb099200ee168357d4b14e22a401)).
+[release history](RELEASE.md#release-history) — version 0.1.7.0, scanned
+2026-12-22, came back 0/67 on x64 and 0/68 on x86
+([x64](https://www.virustotal.com/gui/file/bad21c2df2b1f003a3de6eaf41606a340e51902a50c42fc72f94f28145172c4b),
+[x86](https://www.virustotal.com/gui/file/05bcedf9a6eebfac220a2fd911cd80525c4c55548ce5dde99483e7ca132dc890)).
 
 Releases are automatic: bumping the version in the code and pushing to `main` builds both zips first and only then creates the tag and the release, so there is never an empty release waiting for files. A push that does not bump the version releases nothing.
 
