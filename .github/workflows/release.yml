@@ -2,8 +2,15 @@
 #
 # Push a tag like v0.1.4 and this builds the x64 and x86 zips on the same
 # pinned Windows image as CI, checks the tag against the version compiled
-# into the DLL, computes SHA-256 for both zips, and creates the GitHub
+# into the DLL, computes SHA-256 for both zips, and publishes the GitHub
 # Release with the zips attached and the hashes in the notes.
+#
+# The tag may be created by publishing a release on the GitHub website
+# (Releases -> Draft a new release -> Create new tag on publish). In that
+# case the release already exists when this runs, so the last step
+# attaches the zips to it and replaces its title and notes instead of
+# failing on "release already exists". If no release exists yet, it
+# creates one. Either way the published release ends up identical.
 #
 # The release notes carry a VirusTotal placeholder on purpose. After the
 # release exists, each zip has a public download link, so the exact file
@@ -157,15 +164,36 @@ jobs:
           EOF
           cat notes.md
 
-      - name: Create the GitHub Release
+      # Two ways to reach this step, both supported:
+      # 1. The tag was pushed directly and no release exists yet:
+      #    create it with the zips and the notes.
+      # 2. The tag was created by publishing a release on the website,
+      #    so the release already exists (possibly with a placeholder
+      #    title and empty notes): attach the zips to it, replacing any
+      #    same-named asset, and set the title and notes to the ones
+      #    written above. Re-running this workflow is therefore safe.
+      - name: Create or complete the GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          gh release create "$TAG" dist/*.zip \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "KhaiLongNoteSync $TAG" \
-            --notes-file notes.md \
-            --verify-tag
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; attaching the zips and refreshing its notes."
+            gh release upload "$TAG" dist/*.zip \
+              --repo "$GITHUB_REPOSITORY" \
+              --clobber
+            gh release edit "$TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "KhaiLongNoteSync $TAG" \
+              --notes-file notes.md
+          else
+            echo "No release for $TAG yet; creating it."
+            gh release create "$TAG" dist/*.zip \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "KhaiLongNoteSync $TAG" \
+              --notes-file notes.md \
+              --verify-tag
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY"
