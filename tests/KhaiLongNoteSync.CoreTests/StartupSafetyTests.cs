@@ -98,6 +98,68 @@ namespace KhaiLongNoteSync.CoreTests
                 T.True(!completed, "still swallowed");
             });
 
+            // The crash these guard against, from real startup logs: five
+            // launches stopped on NPPN_READONLYCHANGED with id_from=2 during
+            // session restore, because the handler read idFrom as a buffer
+            // id and handed 2 to the buffer API. The header puts the buffer
+            // id in hwndFrom for that notification and a docStatus bitmask
+            // (1 readonly, 2 dirty) in idFrom.
+            T.Test("startup: READONLYCHANGED id_from=2 is a status flag, never a buffer", delegate
+            {
+                long buffer = 2260704773648L; // pointer-shaped, as in the logs
+                T.Equal(buffer, StartupSafety.BufferIdFromNotification(1016, buffer, 2),
+                    "buffer id comes from hwndFrom");
+                T.Equal(0L, StartupSafety.BufferIdFromNotification(1016, 0, 2),
+                    "id_from alone yields no buffer call at all");
+                T.Equal(0L, StartupSafety.BufferIdFromNotification(1016, 2, 2),
+                    "an implausible hwndFrom is refused too");
+            });
+
+            T.Test("startup: every notification reads its buffer from the header's field", delegate
+            {
+                long buffer = 2260704773648L;
+                long hwndNpp = 265342L;
+                // idFrom carries the buffer.
+                foreach (uint code in new uint[] { 1003, 1004, 1005, 1007, 1008, 1010, 1011,
+                                                   1015, 1017, 1018, 1021, 1022, 1023, 1024,
+                                                   1025, 1026, 1029 })
+                    T.Equal(buffer, StartupSafety.BufferIdFromNotification(code, hwndNpp, buffer),
+                        "code " + code + " reads idFrom");
+                // hwndFrom carries the buffer; idFrom is status or zero.
+                T.Equal(buffer, StartupSafety.BufferIdFromNotification(1016, buffer, 3),
+                    "READONLYCHANGED reads hwndFrom");
+                T.Equal(buffer, StartupSafety.BufferIdFromNotification(1030, buffer, 0),
+                    "GLOBALMODIFIED reads hwndFrom");
+                // No buffer at all: READY, TBMODIFICATION, FILEBEFOREOPEN,
+                // FILEBEFORELOAD (idFrom NULL), SHUTDOWN, WORDSTYLESUPDATED,
+                // SHORTCUTREMAPPED (command id), BEFORESHUTDOWN,
+                // CANCELSHUTDOWN, DARKMODECHANGED, CMDLINEPLUGINMSG (string
+                // pointer), NATIVELANGCHANGED.
+                foreach (uint code in new uint[] { 1001, 1002, 1006, 1014, 1009, 1012, 1013,
+                                                   1019, 1020, 1027, 1028, 1031 })
+                    T.Equal(0L, StartupSafety.BufferIdFromNotification(code, hwndNpp, buffer),
+                        "code " + code + " carries no buffer");
+            });
+
+            T.Test("startup: small integers are never plausible buffer ids", delegate
+            {
+                foreach (long id in new long[] { -1, 0, 1, 2, 3, 100, 65535 })
+                    T.True(!StartupSafety.IsPlausibleBufferId(id), id + " refused");
+                T.True(StartupSafety.IsPlausibleBufferId(2260704773648L), "a pointer passes");
+            });
+
+            T.Test("startup: no editor probing before READY", delegate
+            {
+                T.True(!StartupSafety.MayProbeEditor(false), "restore is observe-only");
+                T.True(StartupSafety.MayProbeEditor(true), "after READY probing is allowed");
+            });
+
+            T.Test("startup: the detailed diagnostic log is off by default", delegate
+            {
+                T.True(!StartupSafety.DetailedLogDefaultEnabled,
+                    "only a menu choice turns the detailed log on");
+            });
+
             T.Test("startup: corrupt settings and a leftover lock file do not block a fresh store", delegate
             {
                 string root = T.TempDir("startup-corrupt");

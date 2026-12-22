@@ -442,21 +442,27 @@ namespace KhaiLongNoteSync.Editor
                 }
                 if (code == (uint)NppMsg.NPPN_BUFFERACTIVATED)
                 {
-                    long id = notification.Header.IdFrom.ToInt64();
+                    long id = StartupSafety.BufferIdFromNotification(code,
+                        notification.Header.hwndFrom.ToInt64(),
+                        notification.Header.IdFrom.ToInt64());
                     if (id == 0) id = NppEditor.CurrentBufferId();
                     if (id != 0) OnActivated(id);
                     return;
                 }
                 if (code == (uint)NppMsg.NPPN_FILEOPENED)
                 {
-                    long id = notification.Header.IdFrom.ToInt64();
+                    long id = StartupSafety.BufferIdFromNotification(code,
+                        notification.Header.hwndFrom.ToInt64(),
+                        notification.Header.IdFrom.ToInt64());
                     if (id != 0 && !_buffers.ContainsKey(id)) TrackFor(id);
                     RefreshOpenNotes();
                     return;
                 }
                 if (code == (uint)NppMsg.NPPN_FILEBEFORECLOSE)
                 {
-                    long id = notification.Header.IdFrom.ToInt64();
+                    long id = StartupSafety.BufferIdFromNotification(code,
+                        notification.Header.hwndFrom.ToInt64(),
+                        notification.Header.IdFrom.ToInt64());
                     Track track;
                     if (_buffers.TryGetValue(id, out track) && track.NoteId != null)
                     {
@@ -467,7 +473,9 @@ namespace KhaiLongNoteSync.Editor
                 }
                 if (code == (uint)NppMsg.NPPN_FILECLOSED)
                 {
-                    _buffers.Remove(notification.Header.IdFrom.ToInt64());
+                    _buffers.Remove(StartupSafety.BufferIdFromNotification(code,
+                        notification.Header.hwndFrom.ToInt64(),
+                        notification.Header.IdFrom.ToInt64()));
                     RefreshOpenNotes();
                     SyncPanel.RefreshPanel();
                     return;

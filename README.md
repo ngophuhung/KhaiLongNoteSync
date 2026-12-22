@@ -152,7 +152,11 @@ them properly:
    continuously, or only on exit?
 
 The log stayed after the spike's test commands left the menu, because a log
-you can export is how the next real bug gets understood. The menu still offers
+you can export is how the next real bug gets understood. It is **off by
+default**: listing buffers and the backup folder at every startup is cost
+and risk spent on a log nobody asked for, so the detailed log only runs
+when you turn it on from the menu. A compact `startup.log` still records
+the boot milestones, so a startup failure names its step either way. The menu still offers
 a milestone marker, a snapshot of the current tab and session state, a logging
 toggle, the log folder, and an export with file paths redacted. It records
 metadata and sync outcomes, never note text.

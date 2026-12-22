@@ -29,7 +29,13 @@ namespace KhaiLongNoteSync.Spike
 
         private static string _logPath;
         private static long _seq;
-        private static int _enabled = 1;
+        // Off by default in the sync build. The detailed spike log probes
+        // the editor and lists the backup folder; that was the point of the
+        // spike, and it is exactly what a plugin people rely on must not do
+        // unasked at every startup. The compact startup.log still records
+        // the boot milestones. Turning this on is a menu choice.
+        public const bool DefaultEnabled = Core.StartupSafety.DetailedLogDefaultEnabled;
+        private static int _enabled = DefaultEnabled ? 1 : 0;
         private static long _dropped;
         private static bool _failureReported;
 

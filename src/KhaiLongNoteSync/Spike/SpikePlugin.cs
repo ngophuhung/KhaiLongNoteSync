@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
 using Kbg.NppPluginNET.PluginInfrastructure;
+using KhaiLongNoteSync.Core;
 
 namespace KhaiLongNoteSync.Spike
 {
@@ -98,14 +99,28 @@ namespace KhaiLongNoteSync.Spike
             if (_deferredDone) return;
             _deferredDone = true;
             BootLog.Write("boot_ready_deferred_begin");
-            BootLog.Guard("init_environment", delegate { LogEnvironment("ready"); });
-            BootLog.Guard("init_watcher", delegate
+            if (!SpikeLog.Enabled)
             {
-                _watcher = new SessionWatcher(_configRoot);
-                _watcher.LogLocations();
-                _watcher.Start();
-            });
+                // The detailed log is off, so nothing here may list buffers
+                // or the backup folder. With a few hundred backup files
+                // that listing alone is real startup cost, spent on a log
+                // nobody asked for. The watcher starts when the user turns
+                // the detailed log on from the menu.
+                BootLog.Write("boot_ready_deferred_skipped_log_off");
+                BootLog.Write("boot_ready_deferred_done");
+                return;
+            }
+            BootLog.Guard("init_environment", delegate { LogEnvironment("ready"); });
+            BootLog.Guard("init_watcher", delegate { EnsureWatcher(); });
             BootLog.Write("boot_ready_deferred_done");
+        }
+
+        private static void EnsureWatcher()
+        {
+            if (_watcher != null) return;
+            _watcher = new SessionWatcher(_configRoot);
+            _watcher.LogLocations();
+            _watcher.Start();
         }
 
         private static string TwoLevelsUp(string dir)
@@ -167,7 +182,7 @@ namespace KhaiLongNoteSync.Spike
                 automatic;
             Strings.Use(resolved);
 
-            SpikeLog.WriteAlways("ui_language",
+            SpikeLog.Write("ui_language",
                 "phase", phase,
                 "preference", PreferenceName(_languagePreference),
                 "preference_stored_value", stored,
@@ -216,7 +231,7 @@ namespace KhaiLongNoteSync.Spike
                 string nativeLang;
                 long lengthReturn, copyReturn;
                 UiLanguage automatic = AutomaticLanguage(out nativeLang, out lengthReturn, out copyReturn);
-                SpikeLog.WriteAlways("ui_language_observed",
+                SpikeLog.Write("ui_language_observed",
                     "phase", phase,
                     "native_lang_filename", nativeLang,
                     "native_lang_length_return", lengthReturn,
@@ -276,7 +291,7 @@ namespace KhaiLongNoteSync.Spike
                     automatic;
                 Strings.Use(resolved);
 
-                SpikeLog.WriteAlways("ui_language_chosen",
+                SpikeLog.Write("ui_language_chosen",
                     "preference", PreferenceName(preference),
                     "native_lang_filename", nativeLang,
                     "native_lang_length_return", lengthReturn,
@@ -395,6 +410,10 @@ namespace KhaiLongNoteSync.Spike
         /// </summary>
         public static void SnapshotBuffers(string reason)
         {
+            // Listing every buffer is detailed-log work. When the log is off
+            // it must not happen at startup, shutdown or anywhere else; the
+            // menu snapshot command turns the log on first if needed.
+            if (!SpikeLog.Enabled) return;
             try
             {
                 SpikeLog.Write("buffer_snapshot_begin",
@@ -503,6 +522,14 @@ namespace KhaiLongNoteSync.Spike
         {
             if (bufferId == IntPtr.Zero)
                 return;
+            if (!NppApi.IsUsableBufferId(bufferId))
+            {
+                // A status flag or index reached the buffer gate. Refusing
+                // is the whole point; the line says which path produced it.
+                SpikeLog.Write("buffer_id_refused",
+                    "reason", reason, "buffer_id", bufferId.ToInt64());
+                return;
+            }
             try
             {
                 long ret;
@@ -528,14 +555,22 @@ namespace KhaiLongNoteSync.Spike
         // ---- notifications -------------------------------------------------
 
         /// <summary>
-        /// Every NPPN_* in arrival order, plus the Scintilla notifications that
-        /// matter for sync. Both raw header fields are always logged: most
-        /// NPPN_* put the buffer id in IdFrom, the framework demo reads
-        /// NPPN_GLOBALMODIFIED's from hwndFrom, and the log should settle that
-        /// from evidence instead of from somebody's memory.
+        /// Notifications, with two hard rules learned from a real crash.
         ///
-        /// SCN_CHARADDED is deliberately not logged at all — its whole payload
-        /// is the character just typed.
+        /// Before NPPN_READY this only observes: it records the raw header
+        /// fields when the detailed log is on, and calls no editor API at
+        /// all. Session restore is the host half-loaded with the user's
+        /// unsaved tabs; probing it is how a logging plugin kills the thing
+        /// it was measuring.
+        ///
+        /// The buffer id is read from the field the header actually puts it
+        /// in, via StartupSafety.BufferIdFromNotification. READONLYCHANGED
+        /// and GLOBALMODIFIED carry it in hwndFrom (idFrom is a docStatus
+        /// bitmask or zero), FILEBEFORELOAD carries none. Reading idFrom
+        /// blindly handed the value 2 to the buffer API during restore and
+        /// Notepad++ hung and closed; five startup logs stopped on that
+        /// line. SCN_CHARADDED is never logged: its payload is the typed
+        /// character.
         /// </summary>
         public static void OnNotification(ScNotification notification)
         {
@@ -543,8 +578,23 @@ namespace KhaiLongNoteSync.Spike
             {
                 uint code = notification.Header.Code;
                 string name = NppApi.NotificationName(code);
+                bool isNppn = name != null && name.StartsWith("NPPN_", StringComparison.Ordinal);
 
-                if (name != null && name.StartsWith("NPPN_", StringComparison.Ordinal))
+                if (!StartupSafety.MayProbeEditor(_readySeen) &&
+                    code != (uint)NppMsg.NPPN_READY)
+                {
+                    if (isNppn)
+                        SpikeLog.Write("nppn",
+                            "code", code,
+                            "name", name,
+                            "hwnd_from", notification.Header.hwndFrom.ToInt64(),
+                            "id_from", notification.Header.IdFrom.ToInt64(),
+                            "ready_seen_before", false,
+                            "seconds_since_start", Math.Round((DateTime.Now - StartedAt).TotalSeconds, 3));
+                    return;
+                }
+
+                if (isNppn)
                 {
                     SpikeLog.Write("nppn",
                         "code", code,
@@ -559,11 +609,9 @@ namespace KhaiLongNoteSync.Spike
                     return;
                 }
 
+                if (!SpikeLog.Enabled) return;
                 if (code == (uint)SciMsg.SCN_MODIFIED)
                 {
-                    // Once a second at most. The spike needed every event;
-                    // a plugin people type in all day needs the shape of the
-                    // day, not the position of every keystroke in it.
                     if ((DateTime.Now - _lastModifiedLog).TotalSeconds >= 1)
                     {
                         _lastModifiedLog = DateTime.Now;
@@ -584,8 +632,6 @@ namespace KhaiLongNoteSync.Spike
                         "length", SafeLength(scintilla),
                         "dirty", SafeDirty(scintilla));
                 }
-                // Everything else (UPDATEUI, CHARADDED, styling, mouse) is
-                // noise for these questions and would bury the signal.
             }
             catch (Exception ex)
             {
@@ -600,14 +646,18 @@ namespace KhaiLongNoteSync.Spike
                 _readySeen = true;
                 BootLog.Write("boot_ready_seen");
                 DeferredInit();
-                LogLanguageObserved("ready");
-                SnapshotBuffers("ready");
-                if (_watcher != null)
-                    BootLog.Guard("watcher_snapshot_ready",
-                        delegate { _watcher.SnapshotNow("ready"); });
+                if (SpikeLog.Enabled)
+                {
+                    LogLanguageObserved("ready");
+                    SnapshotBuffers("ready");
+                    if (_watcher != null)
+                        BootLog.Guard("watcher_snapshot_ready",
+                            delegate { _watcher.SnapshotNow("ready"); });
+                }
                 BootLog.Write("boot_ready_spike_done");
                 return;
             }
+            if (!SpikeLog.Enabled) return;
             if (code == (uint)NppMsg.NPPN_NATIVELANGCHANGED)
             {
                 LogLanguageObserved("native_lang_changed");
@@ -619,29 +669,11 @@ namespace KhaiLongNoteSync.Spike
                 SpikeLog.Write("editor_colours",
                     "reason", name, "editor_background", bg, "editor_theme_guess", guess);
             }
-            if (code == (uint)NppMsg.NPPN_GLOBALMODIFIED)
-            {
-                // Both candidates, because which field carries the buffer is
-                // exactly what we do not know yet.
-                LogBufferById("globalmodified_hwnd_from", notification.Header.hwndFrom);
-                LogBufferById("globalmodified_id_from", notification.Header.IdFrom);
-                return;
-            }
-            if (code == (uint)NppMsg.NPPN_BUFFERACTIVATED ||
-                code == (uint)NppMsg.NPPN_FILEOPENED ||
-                code == (uint)NppMsg.NPPN_FILEBEFORELOAD ||
-                code == (uint)NppMsg.NPPN_SNAPSHOTDIRTYFILELOADED ||
-                code == (uint)NppMsg.NPPN_FILESAVED ||
-                code == (uint)NppMsg.NPPN_FILEBEFORESAVE ||
-                code == (uint)NppMsg.NPPN_FILEBEFORECLOSE ||
-                code == (uint)NppMsg.NPPN_FILERENAMED ||
-                code == (uint)NppMsg.NPPN_FILEBEFORERENAME ||
-                code == (uint)NppMsg.NPPN_LANGCHANGED ||
-                code == (uint)NppMsg.NPPN_READONLYCHANGED ||
-                code == (uint)NppMsg.NPPN_DOCORDERCHANGED)
-            {
-                LogBufferById(name + "_id_from", notification.Header.IdFrom);
-            }
+            long bufferId = StartupSafety.BufferIdFromNotification(code,
+                notification.Header.hwndFrom.ToInt64(),
+                notification.Header.IdFrom.ToInt64());
+            if (bufferId != 0)
+                LogBufferById(name, new IntPtr(bufferId));
             if (code == (uint)NppMsg.NPPN_BEFORESHUTDOWN || code == (uint)NppMsg.NPPN_SHUTDOWN)
             {
                 SnapshotBuffers(name);
@@ -742,6 +774,11 @@ namespace KhaiLongNoteSync.Spike
         {
             Guard("menu_snapshot", delegate
             {
+                // An explicit menu command is the user asking for the
+                // detailed log, so turning it on here is consent, not a
+                // default. Without this the snapshot would list nothing.
+                if (!SpikeLog.Enabled) SpikeLog.SetEnabled(true);
+                EnsureWatcher();
                 SpikeLog.Write("menu", "command", "snapshot");
                 LogEnvironment("menu_snapshot");
                 SnapshotBuffers("menu");
@@ -761,6 +798,7 @@ namespace KhaiLongNoteSync.Spike
                 SpikeLog.SetEnabled(next);
                 if (next)
                 {
+                    EnsureWatcher();
                     LogEnvironment("logging_resumed");
                     SnapshotBuffers("logging_resumed");
                 }

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using Kbg.NppPluginNET.PluginInfrastructure;
+using KhaiLongNoteSync.Core;
 
 namespace KhaiLongNoteSync.Spike
 {
@@ -103,8 +104,22 @@ namespace KhaiLongNoteSync.Spike
         /// "new 1", a renamed title, or something else — so nothing is
         /// normalised here.
         /// </summary>
+        /// <summary>
+        /// The one gate every buffer-id call passes. An id that cannot be a
+        /// native pointer (a status flag or index read from the wrong
+        /// notification field) is refused here, without a SendMessage,
+        /// because the native side does not fail politely for those: it
+        /// hangs or takes the editor down, and no managed guard catches it.
+        /// </summary>
+        public static bool IsUsableBufferId(IntPtr bufferId)
+        {
+            return StartupSafety.IsPlausibleBufferId(bufferId.ToInt64());
+        }
+
         public static string FullPathFromBufferId(IntPtr bufferId, out long returnValue)
         {
+            returnValue = 0;
+            if (!IsUsableBufferId(bufferId)) return "";
             var sb = new StringBuilder(4096);
             IntPtr ret = Win32.SendMessage(NppHandle, (uint)NppMsg.NPPM_GETFULLPATHFROMBUFFERID, bufferId, sb);
             returnValue = ret.ToInt64();
@@ -113,16 +128,19 @@ namespace KhaiLongNoteSync.Spike
 
         public static int BufferEncoding(IntPtr bufferId)
         {
+            if (!IsUsableBufferId(bufferId)) return -1;
             return Send(NppMsg.NPPM_GETBUFFERENCODING, bufferId, 0).ToInt32();
         }
 
         public static int BufferFormat(IntPtr bufferId)
         {
+            if (!IsUsableBufferId(bufferId)) return -1;
             return Send(NppMsg.NPPM_GETBUFFERFORMAT, bufferId, 0).ToInt32();
         }
 
         public static int BufferLangType(IntPtr bufferId)
         {
+            if (!IsUsableBufferId(bufferId)) return -1;
             return Send(NppMsg.NPPM_GETBUFFERLANGTYPE, bufferId, 0).ToInt32();
         }
 
@@ -221,6 +239,7 @@ namespace KhaiLongNoteSync.Spike
 
         public static long SetBufferEncoding(IntPtr bufferId, int uniMode)
         {
+            if (!IsUsableBufferId(bufferId)) return 0;
             return Send(NppMsg.NPPM_SETBUFFERENCODING, bufferId, uniMode).ToInt64();
         }
 

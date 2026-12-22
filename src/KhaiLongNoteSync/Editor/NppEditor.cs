@@ -245,6 +245,7 @@ namespace KhaiLongNoteSync.Editor
 
         public static bool ReloadBuffer(long bufferId)
         {
+            if (!StartupSafety.IsPlausibleBufferId(bufferId)) return false;
             Win32.SendMessage(NppApi.NppHandle, (uint)NppMsg.NPPM_RELOADBUFFERID,
                 new IntPtr(bufferId), 0);
             return true;
