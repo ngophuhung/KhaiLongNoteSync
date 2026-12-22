@@ -69,7 +69,8 @@ namespace Kbg.NppPluginNET.PluginInfrastructure
             if (index >= _funcItems.Items.Count || index < 0 || newText is null)
                 return false;
             var mii = new Win32.MenuItemInfo(Win32.MenuItemMask.MIIM_STRING | Win32.MenuItemMask.MIIM_FTYPE);
-            IntPtr newTextPtr = Marshal.StringToHGlobalAnsi(newText);
+            // KhaiLongNoteSync: Unicode, so Vietnamese labels survive a rename.
+            IntPtr newTextPtr = Marshal.StringToHGlobalUni(newText);
             mii.dwTypeData = newTextPtr;
             IntPtr miiPtr = MenuItemInfoToHGlobal(mii);
             bool res = Win32.SetMenuItemInfo(hMenu, (uint)index, true, miiPtr);
@@ -89,14 +90,14 @@ namespace Kbg.NppPluginNET.PluginInfrastructure
             {
                 mii = (Win32.MenuItemInfo)Marshal.PtrToStructure(miiPtr, typeof(Win32.MenuItemInfo));
                 mii.cch++;
-                byte[] textBuffer = new byte[mii.cch];
+                byte[] textBuffer = new byte[mii.cch * 2]; // KhaiLongNoteSync: cch counts UTF-16 characters
                 fixed (byte * textPtr = textBuffer)
                 {
                     IntPtr textPtrSafe = (IntPtr)textPtr;
                     mii.dwTypeData = textPtrSafe;
                     Marshal.StructureToPtr(mii, miiPtr, true);
                     Win32.GetMenuItemInfo(hMenu, (uint)index, true, miiPtr);
-                    str = Marshal.PtrToStringAnsi(textPtrSafe);
+                    str = Marshal.PtrToStringUni(textPtrSafe);
                 }
             }
             Marshal.FreeHGlobal(miiPtr);
@@ -166,6 +167,21 @@ namespace Kbg.NppPluginNET.PluginInfrastructure
                     return false;
             }
             return true;
+        }
+
+        /// <summary>
+        /// KhaiLongNoteSync: grey out or re-enable one of this plugin's menu
+        /// items by position. Notepad++ fixes the item list at load, so an
+        /// action that does not apply right now (sign out while signed out)
+        /// is greyed rather than removed.
+        /// </summary>
+        public static bool SetPluginMenuItemEnabled(IntPtr allPluginsMenuHandle, int index, bool enabled)
+        {
+            if (index >= _funcItems.Items.Count || index < 0 ||
+                !TrySetPluginsMenuHandle(allPluginsMenuHandle))
+                return false;
+            int flags = Win32.MF_BYPOSITION | (enabled ? Win32.MF_ENABLED : Win32.MF_GRAYED);
+            return Win32.EnableMenuItem(_thisPluginMenuHandle, index, flags) != -1;
         }
 
         internal static IntPtr GetCurrentScintilla()

@@ -356,6 +356,7 @@ namespace Kbg.NppPluginNET.PluginInfrastructure
         public static extern int GetPrivateProfileSection(string lpAppName, byte[] lpszReturnBuffer, int nSize, string lpFileName);
 
         public const int MF_BYCOMMAND = 0;
+        public const int MF_BYPOSITION = 0x400; // KhaiLongNoteSync: grey menu items by position
         public const int MF_CHECKED = 8;
         public const int MF_UNCHECKED = 0;
         public const int MF_ENABLED = 0;
@@ -368,17 +369,21 @@ namespace Kbg.NppPluginNET.PluginInfrastructure
         [DllImport("user32")]
         public static extern IntPtr GetSubMenu(IntPtr hMenu, int index);
 
-        [DllImport("user32")]
+        // KhaiLongNoteSync: Unicode, because menu labels carry Vietnamese
+        // diacritics and the ANSI entry points would mangle them on rename.
+        [DllImport("user32", CharSet = CharSet.Unicode)]
         public static extern bool SetMenuItemInfo(IntPtr hMenu, uint item, bool fByPosition, IntPtr ptrMenuItemInfo);
 
-        [DllImport("user32")]
+        [DllImport("user32", CharSet = CharSet.Unicode)]
         public static extern bool GetMenuItemInfo(IntPtr hMenu, uint item, bool fByPosition, IntPtr ptrMenuItemInfo);
 
         [DllImport("user32")]
         public static extern int GetMenuItemCount(IntPtr hMenu);
 
         [DllImport("user32")]
-        public static extern bool EnableMenuItem(IntPtr hMenu, int uIDEnableItem, int uEnable);
+        // KhaiLongNoteSync: the real return is the previous state, or -1
+        // when the item does not exist; the vendored bool hid that.
+        public static extern int EnableMenuItem(IntPtr hMenu, int uIDEnableItem, int uEnable);
 
         public const int WM_CREATE = 1;
         public const int WM_NOTIFY = 0x004e;

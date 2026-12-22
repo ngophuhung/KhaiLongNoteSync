@@ -50,6 +50,15 @@ namespace KhaiLongNoteSync.Spike
             return Win32.SendMessage(NppHandle, (uint)msg, w, l);
         }
 
+        /// <summary>
+        /// Handle of the Plugins submenu, for renaming and greying this
+        /// plugin's own items in place after sign-in or sign-out.
+        /// </summary>
+        public static IntPtr PluginsMenuHandle()
+        {
+            return Send(NppMsg.NPPM_GETMENUHANDLE, (int)NppMsg.NPPPLUGINMENU, 0);
+        }
+
         // ---- buffers -------------------------------------------------------
 
         /// <summary>NPPM_GETNBOPENFILES(0, view + 1): 1 is primary, 2 second, 0 all.</summary>

@@ -1407,6 +1407,23 @@ namespace KhaiLongNoteSync.Ui
         public static string ActionInclude { get { return Pick("Sync this note again", "Đồng bộ ghi chú này trở lại"); } }
         public static string ActionDeleteEverywhere { get { return Pick("Delete from every machine...", "Xóa khỏi mọi máy..."); } }
         public static string ActionRestore { get { return Pick("Restore this note", "Khôi phục ghi chú này"); } }
+        public static string ActionCopyRow { get { return Pick("Copy this row's status", "Sao chép trạng thái dòng này"); } }
+        public static string ActionCopySummary { get { return Pick("Copy the panel summary", "Sao chép tóm tắt panel"); } }
+        public static string CopiedRow
+        {
+            get { return Pick("Copied this row's status. Paste it wherever you're asking.",
+                              "Đã sao chép trạng thái dòng này. Bạn dán vào nơi đang hỏi nhé."); }
+        }
+        public static string CopiedSummary
+        {
+            get { return Pick("Copied the panel summary. Paste it wherever you're asking.",
+                              "Đã sao chép tóm tắt panel. Bạn dán vào nơi đang hỏi nhé."); }
+        }
+        public static string CopyFailed
+        {
+            get { return Pick("The clipboard wouldn't take it just now. Try once more.",
+                              "Clipboard chưa nhận được lúc này. Bạn thử lại một lần nữa nhé."); }
+        }
 
         public static string PanelSignedIn(string email, string machine)
         {

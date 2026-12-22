@@ -109,6 +109,7 @@
          sources compile into the net48 test program in this solution and into
          a net8.0 one on Linux, which is what keeps the logic that can lose a
          note under test. Compiled straight in, so the plugin stays one DLL. -->
+    <Compile Include="Core\AccountMenu.cs" />
     <Compile Include="Core\EditorLogic.cs" />
     <Compile Include="Core\Envelope.cs" />
     <Compile Include="Core\Json.cs" />
@@ -116,6 +117,7 @@
     <Compile Include="Core\Model.cs" />
     <Compile Include="Core\RevisionGraph.cs" />
     <Compile Include="Core\SecretGuard.cs" />
+    <Compile Include="Core\StatusCopy.cs" />
     <Compile Include="Core\StartupSafety.cs" />
     <Compile Include="Core\SyncEngine.cs" />
     <Compile Include="Core\UpdateCheck.cs" />

@@ -1,3 +1,4 @@
+using KhaiLongNoteSync.Core;
 using KhaiLongNoteSync.Spike;
 
 namespace KhaiLongNoteSync.Ui
@@ -26,13 +27,17 @@ namespace KhaiLongNoteSync.Ui
 
         // Menu labels stay short: Notepad++ truncates a FuncItem name at 63
         // UTF-16 characters.
+        // The account items' starting labels. After READY, and after every
+        // sign-in or sign-out, GoogleCommands.RefreshAccountMenu repaints
+        // them from AccountMenu so the menu names the account and greys
+        // whichever action does not apply.
         public static string MenuSignIn
         {
-            get { return Pick("Sign in with Google...", "Đăng nhập bằng Google..."); }
+            get { return AccountMenu.Compute(false, null, false, Vi).SignInLabel; }
         }
         public static string MenuStatus
         {
-            get { return Pick("Google account status", "Trạng thái tài khoản Google"); }
+            get { return AccountMenu.Compute(false, null, false, Vi).AccountLabel; }
         }
         public static string MenuDiagnostic
         {
@@ -46,7 +51,7 @@ namespace KhaiLongNoteSync.Ui
         }
         public static string MenuSignOut
         {
-            get { return Pick("Sign out of Google...", "Đăng xuất khỏi Google..."); }
+            get { return AccountMenu.Compute(false, null, false, Vi).SignOutLabel; }
         }
 
         public static string NoClientId

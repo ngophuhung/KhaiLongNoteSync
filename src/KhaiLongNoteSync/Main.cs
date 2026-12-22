@@ -21,6 +21,13 @@ namespace Kbg.NppPluginNET
     {
         internal const string PluginName = Strings.PluginName;
 
+        // Positions of the Google account items, so their labels and
+        // greyed state can follow the account after sign-in or sign-out
+        // without a restart. GoogleCommands.RefreshAccountMenu owns them.
+        internal const int MenuSignInIndex = 11;
+        internal const int MenuAccountIndex = 12;
+        internal const int MenuSignOutIndex = 15;
+
         private static NppFuncItemDelegate Guarded(string where, Action action)
         {
             return delegate { BootLog.Guard(where, action); };
@@ -64,15 +71,15 @@ namespace Kbg.NppPluginNET
                     Guarded("menu_auto_update_check", TabSyncController.CommandToggleUpdateCheck),
                     TabSyncController.UpdateCheckEnabled);
                 PluginBase.SetCommand(10, Strings.MenuSeparator, null);
-                PluginBase.SetCommand(11, GoogleStrings.MenuSignIn,
+                PluginBase.SetCommand(MenuSignInIndex, GoogleStrings.MenuSignIn,
                     Guarded("menu_sign_in", GoogleCommands.CommandSignIn));
-                PluginBase.SetCommand(12, GoogleStrings.MenuStatus,
+                PluginBase.SetCommand(MenuAccountIndex, GoogleStrings.MenuStatus,
                     Guarded("menu_status", GoogleCommands.CommandStatus));
                 PluginBase.SetCommand(13, GoogleStrings.MenuDiagnostic,
                     Guarded("menu_diagnostic", GoogleCommands.CommandDiagnostic));
                 PluginBase.SetCommand(14, GoogleStrings.MenuClientId,
                     Guarded("menu_client_id", GoogleCommands.CommandClientId));
-                PluginBase.SetCommand(15, GoogleStrings.MenuSignOut,
+                PluginBase.SetCommand(MenuSignOutIndex, GoogleStrings.MenuSignOut,
                     Guarded("menu_sign_out", GoogleCommands.CommandSignOut));
                 PluginBase.SetCommand(16, Strings.MenuSeparator, null);
                 PluginBase.SetCommand(17, Strings.MenuMarker,

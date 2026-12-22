@@ -273,6 +273,7 @@ namespace KhaiLongNoteSync.Editor
                 _timer.Interval = 1000;
                 _timer.Tick += delegate { Tick(); };
                 _timer.Start();
+                GoogleCommands.RefreshAccountMenu();
 
                 if (!_readOnly)
                 {
@@ -419,6 +420,7 @@ namespace KhaiLongNoteSync.Editor
                 started = StartSync(reportResult, reportResult ? "sign-in" : "account-changed");
             }
             SyncPanel.RefreshPanel();
+            GoogleCommands.RefreshAccountMenu();
             return started;
         }
 
@@ -915,6 +917,9 @@ namespace KhaiLongNoteSync.Editor
             }
             _lastReport = report;
             _lastSyncUtc = DateTime.UtcNow;
+            // A sync is where a withdrawn permission first shows; the menu
+            // follows it without waiting for a restart.
+            GoogleCommands.RefreshAccountMenu();
             _nextPollUtc = DateTime.UtcNow.AddSeconds(20);
             if (report.Status == Codes.RunQuota || report.Status == Codes.RunOffline ||
                 report.Status == Codes.RunTransient)

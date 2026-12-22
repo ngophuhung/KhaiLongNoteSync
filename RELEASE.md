@@ -73,6 +73,33 @@ ones that were scanned, whatever the file name says.
 
 ## Release history
 
+### 0.1.7.0 — awaiting VirusTotal scan
+
+The Google account menu now describes the account as it stands, in the
+same session: signed in, the account item names the account
+("Đã đăng nhập: …" / "Signed in: …") and opens the status, sign-in is
+greyed out and sign-out is live; signed out, the reverse; missing the
+hidden-folder permission, the account item says so and sign-in becomes
+"sign in again to grant it". The menu repaints at startup, after
+sign-in, sign-out and application-ID changes, and after each sync, so a
+withdrawn permission shows without a restart. Notepad++ fixes the item
+list at load, so labels and greyed state change in place rather than
+items appearing or disappearing; renaming now goes through the Unicode
+menu APIs so Vietnamese labels survive it.
+
+The panel's right-click menu gains "Copy this row's status" and "Copy
+the panel summary", for pasting into a bug report or a question. A row
+copy carries title, status, last machine, last edited time and the
+reason when held back, conflicted or in error — never the note's
+content. The summary carries account, machine, note count, held-back
+count, last sync and the Drive revision counts. A line in the panel
+confirms the copy.
+
+CI artifacts for this version still need their VirusTotal scan before
+the release is announced: scan the exact x64 and x86 zips, then record
+each SHA-256 and result link here. Until then this version is not a
+published release.
+
 ### 0.1.6.0 — awaiting VirusTotal scan
 
 Fixes dialog text gluing words together: a multiline WinForms text box

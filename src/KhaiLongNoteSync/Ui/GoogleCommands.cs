@@ -25,6 +25,10 @@ namespace KhaiLongNoteSync.Ui
     internal static class GoogleCommands
     {
         private static string _pluginDir;
+        // Set when a sign-in finished without the hidden-folder tick box.
+        // Nothing usable is stored then, so the session alone cannot tell
+        // the menu why sign-in is being offered again.
+        private static bool _missingPermission;
         private static IHttpTransport _transport;
 
         public static void Init(string pluginDir)
@@ -64,6 +68,65 @@ namespace KhaiLongNoteSync.Ui
 
         // ------------------------------------------------------------------
 
+        /// <summary>
+        /// Make the menu describe the account as it stands right now, in
+        /// this session: signed in, the account item names the account,
+        /// sign-in is greyed and sign-out is live; signed out, the reverse;
+        /// missing the hidden-folder permission, the account item says so
+        /// and sign-in becomes "sign in again to grant it". Notepad++ fixes
+        /// the item list at load, so labels and greyed state are what can
+        /// change in place — that is enough to stop the menu offering sign-in
+        /// and sign-out at once with no account named.
+        ///
+        /// Called at READY, after sign-in, sign-out and application-ID
+        /// changes, and after each sync, because a sync is where a withdrawn
+        /// permission first shows. Never at setInfo: reading the stored
+        /// session is disk and DPAPI work, and startup stays lean.
+        /// </summary>
+        public static void RefreshAccountMenu()
+        {
+            try
+            {
+                Context context = Build();
+                bool signedIn = context.Session != null && context.Session.IsSignedIn;
+                bool missing = _missingPermission ||
+                    (context.Session != null &&
+                     (GoogleOAuth.IsDrivePermissionProblem(context.Session.RejectedCode) ||
+                      GoogleOAuth.IsDrivePermissionProblem(Editor.TabSyncController.LastErrorCode)));
+                AccountMenuState state = AccountMenu.Compute(signedIn,
+                    signedIn ? context.Session.Email : null, missing,
+                    Strings.CurrentLanguage == UiLanguage.Vietnamese);
+                IntPtr pluginsMenu = NppApi.PluginsMenuHandle();
+                if (pluginsMenu == IntPtr.Zero) return;
+                var names = Kbg.NppPluginNET.PluginInfrastructure.PluginBase
+                    .GetUntranslatedFuncItemNames();
+                if (names.Count <= Kbg.NppPluginNET.Main.MenuSignOutIndex) return;
+                names[Kbg.NppPluginNET.Main.MenuSignInIndex] = state.SignInLabel;
+                names[Kbg.NppPluginNET.Main.MenuAccountIndex] = state.AccountLabel;
+                names[Kbg.NppPluginNET.Main.MenuSignOutIndex] = state.SignOutLabel;
+                Kbg.NppPluginNET.PluginInfrastructure.PluginBase
+                    .ChangePluginMenuItemNames(pluginsMenu, names);
+                Kbg.NppPluginNET.PluginInfrastructure.PluginBase
+                    .SetPluginMenuItemEnabled(pluginsMenu,
+                        Kbg.NppPluginNET.Main.MenuSignInIndex, state.SignInEnabled);
+                Kbg.NppPluginNET.PluginInfrastructure.PluginBase
+                    .SetPluginMenuItemEnabled(pluginsMenu,
+                        Kbg.NppPluginNET.Main.MenuAccountIndex, state.AccountEnabled);
+                Kbg.NppPluginNET.PluginInfrastructure.PluginBase
+                    .SetPluginMenuItemEnabled(pluginsMenu,
+                        Kbg.NppPluginNET.Main.MenuSignOutIndex, state.SignOutEnabled);
+                // The kind, never the address: the menu shows the email to
+                // the person sitting there, a log travels further.
+                SpikeLog.Write("account_menu", "kind", state.Kind.ToString());
+            }
+            catch (Exception ex)
+            {
+                // A menu that failed to repaint is a cosmetic fault; it must
+                // never take a sign-in or a sync down with it.
+                SpikeLog.WriteException("account_menu", ex);
+            }
+        }
+
         public static void CommandSignIn()
         {
             Guard("google_sign_in", delegate
@@ -95,6 +158,11 @@ namespace KhaiLongNoteSync.Ui
             if (outcome.Error != null)
             {
                 var remote = outcome.Error as RemoteStoreException;
+                if (remote != null && GoogleOAuth.IsDrivePermissionProblem(remote.Code))
+                {
+                    _missingPermission = true;
+                    RefreshAccountMenu();
+                }
                 if (remote != null && GoogleOAuth.IsDrivePermissionProblem(remote.Code) &&
                     MessageBox.Show(GoogleStrings.DescribeError(remote.Code, null) + "\n\n" +
                                     GoogleStrings.SignInAgainNow,
@@ -104,6 +172,7 @@ namespace KhaiLongNoteSync.Ui
                 Report("google_sign_in", outcome.Error);
                 return false;
             }
+            _missingPermission = false;
             var info = (GoogleAccountInfo)outcome.Value;
             // The source and the outcome, never the address or the token. A log
             // is something people attach to bug reports.
@@ -327,6 +396,7 @@ namespace KhaiLongNoteSync.Ui
                 {
                     context.Session.SignOut(false);
                 }
+                _missingPermission = false;
                 Editor.TabSyncController.OnAccountChanged();
                 SpikeLog.Write("google_sign_out", "revoked", revoke.Value,
                     "problem", problem ?? "none");

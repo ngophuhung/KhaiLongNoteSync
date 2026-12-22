@@ -15,7 +15,7 @@
 > Here is the part that matters before you trust it with anything: a real
 > sign-in against a real Google account succeeded on 2026-12-22, consent
 > screen and all, but syncing between two real machines is still being
-> verified. The logic that can lose a note is covered by 166 automated
+> verified. The logic that can lose a note is covered by 174 automated
 > tests, and the plugin builds clean in CI. Try it with a harmless note
 > first. Don't adopt a screen full of old drafts on the first run.
 >

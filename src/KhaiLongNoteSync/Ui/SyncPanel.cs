@@ -266,6 +266,7 @@ namespace KhaiLongNoteSync.Ui
             private readonly Label _account = UiLayout.Wrapped("", true);
             private readonly Label _counts = UiLayout.Wrapped("");
             private readonly Label _status = UiLayout.Wrapped("");
+            private readonly Label _copied = UiLayout.Wrapped("");
             private readonly Label _halt = UiLayout.Wrapped("");
             private readonly Panel _haltPanel = new Panel();
             private readonly Label _update = UiLayout.Wrapped("");
@@ -382,7 +383,7 @@ namespace KhaiLongNoteSync.Ui
                 tip.SetToolTip(_search, SyncStrings.SearchHint);
 
                 var root = UiLayout.Stack();
-                for (int i = 0; i < 7; i++) root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                for (int i = 0; i < 8; i++) root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
                 root.Controls.Add(_account, 0, 0);
                 root.Controls.Add(_counts, 0, 1);
@@ -390,8 +391,10 @@ namespace KhaiLongNoteSync.Ui
                 root.Controls.Add(_haltPanel, 0, 3);
                 root.Controls.Add(_updatePanel, 0, 4);
                 root.Controls.Add(UiLayout.Row(false, _syncNow, _signIn, _adopt, _export, _refresh), 0, 5);
-                root.Controls.Add(searchRow, 0, 6);
-                root.Controls.Add(_tabs, 0, 7);
+                _copied.Visible = false;
+                root.Controls.Add(_copied, 0, 6);
+                root.Controls.Add(searchRow, 0, 7);
+                root.Controls.Add(_tabs, 0, 8);
                 Controls.Add(root);
 
                 _syncNow.Click += delegate { Act(delegate { TabSyncController.SyncNowInteractive(); }); };
@@ -898,7 +901,15 @@ namespace KhaiLongNoteSync.Ui
             {
                 _menu.Items.Clear();
                 NoteRow row = Selected();
-                if (row == null || _snapshot == null) return false;
+                if (_snapshot == null) return false;
+                if (row == null)
+                {
+                    // No row under the cursor: the summary is still worth
+                    // copying, it is the panel's own account of itself.
+                    ToolStripItem summaryOnly = _menu.Items.Add(SyncStrings.ActionCopySummary);
+                    summaryOnly.Click += delegate { CopySummary(); };
+                    return true;
+                }
                 string noteId = row.State.NoteId;
                 bool writable = !_snapshot.ReadOnlyInstance;
                 bool deleted = IsDeleted(row);
@@ -933,7 +944,73 @@ namespace KhaiLongNoteSync.Ui
                     add(SyncStrings.ActionDeleteEverywhere,
                         delegate { TabSyncController.DeleteNoteInteractive(noteId); }, writable);
                 }
+                _menu.Items.Add(new ToolStripSeparator());
+                ToolStripItem copyRow = _menu.Items.Add(SyncStrings.ActionCopyRow);
+                NoteRow captured = row;
+                copyRow.Click += delegate { CopyRow(captured); };
+                ToolStripItem copySummary = _menu.Items.Add(SyncStrings.ActionCopySummary);
+                copySummary.Click += delegate { CopySummary(); };
                 return _menu.Items.Count > 0;
+            }
+
+            /// <summary>
+            /// Copy one row's status for a bug report or a question. Status
+            /// only: title, state, last machine and time, and the reason
+            /// when the note is held back, conflicted or in error. Never the
+            /// note's content — a held-back row is exactly the one whose
+            /// content must not travel.
+            /// </summary>
+            private void CopyRow(NoteRow row)
+            {
+                if (row == null || row.State == null) return;
+                NoteState state = row.State;
+                string stateText = SyncStrings.DescribeState(state.SyncState,
+                    state.BlockedReason, row.FileMissing, state.ExcludedByUser);
+                bool needsReason = row.FileMissing || state.ExcludedByUser ||
+                    state.SyncState == Codes.StateBlocked ||
+                    state.SyncState == Codes.StateConflict ||
+                    state.SyncState == Codes.StateError ||
+                    state.SyncState == Codes.StateReview;
+                string text = StatusCopy.Row(
+                    Strings.CurrentLanguage == UiLanguage.Vietnamese,
+                    SyncStrings.NoteTitle(state.Title), stateText,
+                    string.IsNullOrWhiteSpace(row.LastMachine) ? null : row.LastMachine.Trim(),
+                    string.IsNullOrEmpty(row.LastTimeUtc) ? null
+                        : SyncStrings.FormatTimeUtc(row.LastTimeUtc),
+                    needsReason ? SyncStrings.DescribeStateLong(state.SyncState,
+                        state.BlockedReason, row.FileMissing, state.ExcludedByUser) : null);
+                CopyText(text, SyncStrings.CopiedRow);
+            }
+
+            /// <summary>The panel header as text: account, machine, counts, last sync.</summary>
+            private void CopySummary()
+            {
+                if (_snapshot == null) return;
+                int heldBack = 0;
+                foreach (NoteRow row in _snapshot.Rows)
+                    if (Matches(row, "blocked")) heldBack++;
+                string text = StatusCopy.Summary(
+                    Strings.CurrentLanguage == UiLanguage.Vietnamese,
+                    _snapshot.SignedIn ? _snapshot.AccountEmail : null,
+                    _snapshot.MachineName, _snapshot.Rows.Count, heldBack,
+                    _snapshot.LastSyncUtc.HasValue
+                        ? SyncStrings.FormatTimeUtc(_snapshot.LastSyncUtc) : null,
+                    _snapshot.RemoteRevisionCount, _snapshot.KnownRevisionCount);
+                CopyText(text, SyncStrings.CopiedSummary);
+            }
+
+            private void CopyText(string text, string feedback)
+            {
+                try
+                {
+                    Clipboard.SetText(text);
+                    _copied.Text = feedback;
+                }
+                catch (Exception)
+                {
+                    _copied.Text = SyncStrings.CopyFailed;
+                }
+                _copied.Visible = true;
             }
         }
     }

@@ -87,6 +87,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\AccountMenu.cs">
+      <Link>Core\AccountMenu.cs</Link>
+    </Compile>
     <Compile Include="..\..\src\KhaiLongNoteSync\Core\EditorLogic.cs">
       <Link>Core\EditorLogic.cs</Link>
     </Compile>
@@ -104,6 +107,9 @@
     </Compile>
     <Compile Include="..\..\src\KhaiLongNoteSync\Core\RevisionGraph.cs">
       <Link>Core\RevisionGraph.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\StatusCopy.cs">
+      <Link>Core\StatusCopy.cs</Link>
     </Compile>
     <Compile Include="..\..\src\KhaiLongNoteSync\Core\SecretGuard.cs">
       <Link>Core\SecretGuard.cs</Link>
@@ -145,6 +151,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="AccountMenuTests.cs" />
     <Compile Include="DriveTests.cs" />
     <Compile Include="EditorLogicTests.cs" />
     <Compile Include="EnvelopeAndLocalTests.cs" />
@@ -154,6 +161,7 @@
     <Compile Include="Harness.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="SecretGuardTests.cs" />
+    <Compile Include="StatusCopyTests.cs" />
     <Compile Include="StartupSafetyTests.cs" />
     <Compile Include="TroubleTests.cs" />
     <Compile Include="TwoMachineTests.cs" />

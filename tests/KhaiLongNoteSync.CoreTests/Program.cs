@@ -22,6 +22,8 @@ namespace KhaiLongNoteSync.CoreTests
             EditorLogicTests.Register();
             StartupSafetyTests.Register();
             UpdateCheckTests.Register();
+            AccountMenuTests.Register();
+            StatusCopyTests.Register();
             Console.WriteLine("Khai Long Note Sync - sync core and Google layer tests");
             Console.WriteLine();
             return T.Run(args.Length > 0 ? args[0] : null);
