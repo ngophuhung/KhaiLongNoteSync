@@ -211,8 +211,10 @@ scan means many engines detected nothing that day; it is evidence, not a
 certificate, and [RELEASE.md](RELEASE.md) says plainly what it does and
 does not prove, including what happens when an engine flags a release.
 The hashes and scan links for each release live in the
-[release history](RELEASE.md#release-history) — version 0.1.2.0, scanned
-2026-12-22, came back 0/67 on both architectures.
+[release history](RELEASE.md#release-history) — version 0.1.6.0, scanned
+2026-12-22, came back 0/68 on both architectures
+([x64](https://www.virustotal.com/gui/file/e5a58fb42ea3dbc8d87dc29bdf48905aa690af9f84162d32f9d6330729f7f897),
+[x86](https://www.virustotal.com/gui/file/814f8d5f8795c1ad819ecada959a04138210eb099200ee168357d4b14e22a401)).
 
 **New versions announce themselves; they don't install themselves.** Once
 a day, after the first sync, the plugin asks GitHub's public API whether a

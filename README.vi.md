@@ -197,8 +197,10 @@ VirusTotal để xem bản quét của đúng những byte đó. Quét sạch ng
 đó nhiều hãng không phát hiện gì; đó là bằng chứng, không phải chứng nhận,
 và [RELEASE.md](RELEASE.md) nói thẳng nó chứng minh được gì và không chứng
 minh được gì. Mã băm và link quét của từng bản nằm ở
-[lịch sử phát hành](RELEASE.md#release-history) — bản 0.1.2.0, quét ngày
-22/12/2026, cả hai kiến trúc đều 0/67.
+[lịch sử phát hành](RELEASE.md#release-history) — bản 0.1.6.0, quét ngày
+22/12/2026, cả hai kiến trúc đều 0/68
+([x64](https://www.virustotal.com/gui/file/e5a58fb42ea3dbc8d87dc29bdf48905aa690af9f84162d32f9d6330729f7f897),
+[x86](https://www.virustotal.com/gui/file/814f8d5f8795c1ad819ecada959a04138210eb099200ee168357d4b14e22a401)).
 
 **Bản mới tự thông báo, không tự cài.** Mỗi ngày một lần, sau lượt đồng bộ
 đầu, plugin hỏi API công khai của GitHub xem có bản phát hành mới hơn

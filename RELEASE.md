@@ -107,7 +107,7 @@ the release is announced: scan the exact x64 and x86 zips, then record
 each SHA-256 and result link here. Until then this version is not a
 published release.
 
-### 0.1.6.0 — awaiting VirusTotal scan
+### 0.1.6.0 — scanned 2026-12-22
 
 Fixes dialog text gluing words together: a multiline WinForms text box
 only breaks lines on CRLF and swallows a lone LF, so the adoption
@@ -119,10 +119,19 @@ The adoption result also names the panel's menu path (Plugins, then
 KhaiLongNoteSync, then the panel item) and carries an Open panel
 button beside Close; every other message outside the panel that
 points at it now spells out that path too.
-CI artifacts for this version still need their VirusTotal scan before
-the release is announced: scan the exact x64 and x86 zips, then record
-each SHA-256 and result link here. Until then this version is not a
-published release.
+
+Published as the
+[v0.1.6 GitHub Release](https://github.com/ngophuhung/KhaiLongNoteSync/releases/tag/v0.1.6).
+Both release zips were scanned on VirusTotal on 2026-12-22 and came
+back **0/68**: no engine detected anything in either zip that day.
+The hash of each scanned file matches the table in the release
+notes, so the scan covers the exact bytes people download. As
+above, that is evidence, not a certificate.
+
+| File | SHA-256 | VirusTotal |
+| --- | --- | --- |
+| `KhaiLongNoteSync-v0.1.6-x64.zip` | `e5a58fb42ea3dbc8d87dc29bdf48905aa690af9f84162d32f9d6330729f7f897` | [0/68, 2026-12-22 07:32 UTC](https://www.virustotal.com/gui/file/e5a58fb42ea3dbc8d87dc29bdf48905aa690af9f84162d32f9d6330729f7f897) |
+| `KhaiLongNoteSync-v0.1.6-x86.zip` | `814f8d5f8795c1ad819ecada959a04138210eb099200ee168357d4b14e22a401` | [0/68, 2026-12-22 07:32 UTC](https://www.virustotal.com/gui/file/814f8d5f8795c1ad819ecada959a04138210eb099200ee168357d4b14e22a401) |
 
 ### 0.1.5.0 — awaiting VirusTotal scan
 
