@@ -202,6 +202,8 @@ minh được gì. Mã băm và link quét của từng bản nằm ở
 ([x64](https://www.virustotal.com/gui/file/e5a58fb42ea3dbc8d87dc29bdf48905aa690af9f84162d32f9d6330729f7f897),
 [x86](https://www.virustotal.com/gui/file/814f8d5f8795c1ad819ecada959a04138210eb099200ee168357d4b14e22a401)).
 
+Phát hành là tự động: nâng số phiên bản trong code rồi đẩy lên `main` là workflow dựng hai zip trước, xong mới tạo thẻ và bản phát hành, không bao giờ có bản phát hành trống chờ file. Lượt đẩy không nâng phiên bản thì không phát hành gì cả.
+
 **Bản mới tự thông báo, không tự cài.** Mỗi ngày một lần, sau lượt đồng bộ
 đầu, plugin hỏi API công khai của GitHub xem có bản phát hành mới hơn
 không — không token, không tài khoản, và lượt kiểm tra lỗi hay bị giới hạn

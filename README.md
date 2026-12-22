@@ -216,6 +216,8 @@ The hashes and scan links for each release live in the
 ([x64](https://www.virustotal.com/gui/file/e5a58fb42ea3dbc8d87dc29bdf48905aa690af9f84162d32f9d6330729f7f897),
 [x86](https://www.virustotal.com/gui/file/814f8d5f8795c1ad819ecada959a04138210eb099200ee168357d4b14e22a401)).
 
+Releases are automatic: bumping the version in the code and pushing to `main` builds both zips first and only then creates the tag and the release, so there is never an empty release waiting for files. A push that does not bump the version releases nothing.
+
 **New versions announce themselves; they don't install themselves.** Once
 a day, after the first sync, the plugin asks GitHub's public API whether a
 newer release exists — no token, no account, and a failed or rate-limited

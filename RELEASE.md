@@ -7,34 +7,45 @@ checklist, and the honest limits of what the scan proves.
 
 ## Checklist
 
-Releases are built by the `Release` workflow (`.github/workflows/release.yml`)
-from a version tag. Nobody builds a release zip by hand, because the file
-people download has to be the file that was scanned, and a hand-built zip
-is one forgotten step away from being neither.
+Releases are built by the `Release` workflow (`.github/workflows/release.yml`).
+Nobody builds a release zip by hand, because the file people download has
+to be the file that was scanned, and a hand-built zip is one forgotten
+step away from being neither. Nobody creates the tag or the release by
+hand either: pushing a new version to `main` releases it automatically,
+build first, publish after.
 
 1. Bump `AssemblyVersion`/`AssemblyFileVersion` in
-   `src/KhaiLongNoteSync/Properties/AssemblyInfo.cs`, push to `main`, and
-   wait for CI to go green.
-2. Tag that commit `vX.Y.Z` (for example `v0.1.4`) and push the tag. The
-   workflow refuses to release when the tag and the version compiled into
-   the DLL disagree.
-3. The workflow builds the x64 and x86 zips on the pinned `windows-2022`
-   image (running the core tests as part of the build), computes each
-   zip's SHA-256, and creates the GitHub Release with both zips attached
-   and the hashes in the notes. The notes say "awaiting VirusTotal scan"
-   at this point, and the release is not announced yet.
-4. Scan each zip on VirusTotal by its public release download URL (the
+   `src/KhaiLongNoteSync/Properties/AssemblyInfo.cs` and push to `main`.
+   That push is the release trigger; there is no separate tagging step.
+2. The workflow reads the version from the code. If that version's tag
+   already exists, the push did not bump the version and the run skips
+   quietly, ending green. If the tag does not exist yet, the workflow
+   builds the x64 and x86 zips on the pinned `windows-2022` image
+   (running the core tests as part of the build), computes each zip's
+   SHA-256, and only then creates the tag and the GitHub Release with
+   both zips attached and the hashes in the notes. The notes say
+   "awaiting VirusTotal scan" at this point, and the release is not
+   announced yet. Release runs queue instead of racing, and the tag is
+   checked again right before creation, so two quick pushes cannot
+   publish the same version twice.
+3. Scan each zip on VirusTotal by its public release download URL (the
    URL tab on the upload page), so the exact bytes people download are
    the bytes that were scanned. Uploading the file by hand proves the
    same thing; the URL is simply harder to get wrong.
-5. Record, in the release history below and in the release notes, for
+4. Record, in the release history below and in the release notes, for
    each architecture: the file name, its SHA-256, and the link to its
    VirusTotal result. The hash is what ties the scan to the file: a
    reader can hash their download and check it is the same bytes that
    were scanned.
-6. If a file changes by even one byte — a rebuild, a re-zip, a renamed
+5. If a file changes by even one byte — a rebuild, a re-zip, a renamed
    entry — the old scan no longer describes it. That is a new version
    with a new tag, not a quiet replacement of the asset.
+
+Running the workflow by hand (Actions → Release → Run workflow, type the
+version) and pushing a `v*` tag still work as fallbacks, with the same
+checks: the version must match the DLL, an existing tag is never moved
+or overwritten, and a release that already carries both zips is skipped
+rather than rebuilt over.
 
 Until the release workflow is in place, the same rules apply to CI
 artifacts by hand: download the exact x64 and x86 zips, compute
