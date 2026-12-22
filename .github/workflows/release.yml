@@ -1,0 +1,171 @@
+# Release workflow for KhaiLongNoteSync.
+#
+# Push a tag like v0.1.4 and this builds the x64 and x86 zips on the same
+# pinned Windows image as CI, checks the tag against the version compiled
+# into the DLL, computes SHA-256 for both zips, and creates the GitHub
+# Release with the zips attached and the hashes in the notes.
+#
+# The release notes carry a VirusTotal placeholder on purpose. After the
+# release exists, each zip has a public download link, so the exact file
+# people download can be scanned by URL on VirusTotal and the result link
+# pasted into the notes (see RELEASE.md). A release whose notes still say
+# "awaiting VirusTotal scan" is not announced yet.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+# Only the release job writes, and only to create the release.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, x86]
+
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@v6
+
+      - name: The tag must match the version in the DLL
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
+          $assemblyInfo = Get-Content src/KhaiLongNoteSync/Properties/AssemblyInfo.cs -Raw
+          if ($assemblyInfo -notmatch 'AssemblyVersion\("([0-9.]+)"\)') {
+            throw "No AssemblyVersion found in AssemblyInfo.cs"
+          }
+          $compiled = $Matches[1]
+          # Tag v0.1.4 matches AssemblyVersion 0.1.4.0; v0.1.4.0 matches too.
+          if ($compiled -ne $version -and $compiled -ne "$version.0") {
+            throw "Tag $tag does not match AssemblyVersion $compiled. Bump AssemblyInfo.cs, or tag the version that is actually in the code."
+          }
+          Write-Host "Tag $tag, AssemblyVersion $compiled: match."
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v3.0.0
+
+      - name: Restore
+        run: msbuild KhaiLongNoteSync.sln /t:Restore /p:Configuration=Release /p:Platform=${{ matrix.platform }} /verbosity:minimal
+
+      # Building the solution also runs the core tests; a red test fails
+      # the release here, before anything is published.
+      - name: Build Release ${{ matrix.platform }} (runs the tests)
+        run: msbuild KhaiLongNoteSync.sln /p:Configuration=Release /p:Platform=${{ matrix.platform }} /m /verbosity:minimal
+
+      - name: Stage and zip the plugin folder
+        shell: pwsh
+        run: |
+          $dll = "src/KhaiLongNoteSync/bin/Release-${{ matrix.platform }}/KhaiLongNoteSync.dll"
+          if (-not (Test-Path $dll)) { throw "Build reported success but $dll is not there." }
+          if ((Get-Item $dll).Length -lt 10240) { throw "$dll is too small to be the real plugin." }
+          New-Item -ItemType Directory -Force -Path staging/KhaiLongNoteSync | Out-Null
+          Copy-Item $dll staging/KhaiLongNoteSync/
+          Copy-Item LICENSE, NOTICE staging/KhaiLongNoteSync/
+          $zip = "KhaiLongNoteSync-v$env:VERSION-${{ matrix.platform }}.zip"
+          Compress-Archive -Path staging/KhaiLongNoteSync -DestinationPath $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          Write-Host "$zip  SHA256 $hash"
+          "$hash  $zip" | Out-File -Encoding ascii "$zip.sha256"
+
+      - name: Upload the zip for the release job
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-${{ matrix.platform }}
+          path: |
+            KhaiLongNoteSync-v*-${{ matrix.platform }}.zip
+            KhaiLongNoteSync-v*-${{ matrix.platform }}.zip.sha256
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download both zips
+        uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: dist
+
+      - name: Write the release notes with the hashes
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          ls -la dist
+          x64_zip=$(ls dist/*-x64.zip)
+          x86_zip=$(ls dist/*-x86.zip)
+          x64_hash=$(cut -d' ' -f1 "$x64_zip.sha256")
+          x86_hash=$(cut -d' ' -f1 "$x86_zip.sha256")
+          # The hash in the notes must describe the file being published,
+          # so recompute it here instead of trusting the build job's word.
+          echo "$x64_hash  $x64_zip" | sha256sum --check -
+          echo "$x86_hash  $x86_zip" | sha256sum --check -
+          cat > notes.md <<EOF
+          KhaiLongNoteSync $TAG — sync unsaved Notepad++ note tabs between your
+          computers through the hidden app folder in your own Google Drive.
+          No author server; conflicts keep both versions.
+
+          ## Install
+
+          Download the zip for your Notepad++ (Help → Debug Info says x64 or
+          x86), unzip it into Notepad++'s \`plugins\` folder so the DLL lands at
+          \`plugins\\KhaiLongNoteSync\\KhaiLongNoteSync.dll\`, and restart
+          Notepad++. Then sign in with Google from the plugin menu, and tick
+          the box "See, create, and delete its own configuration data in your
+          Google Drive" on Google's consent screen.
+
+          ## Check the download before you install it
+
+          The DLL is not code-signed yet, so Windows SmartScreen may warn about
+          an unknown publisher. Every release is scanned on VirusTotal and the
+          result is published here. Hash your download
+          (\`Get-FileHash .\\<file>.zip -Algorithm SHA256\` in PowerShell) and
+          compare it with the table: if the hash differs, you have different
+          bytes from the ones that were scanned, whatever the file name says.
+
+          | File | SHA-256 | VirusTotal |
+          | --- | --- | --- |
+          | \`$(basename "$x64_zip")\` | \`$x64_hash\` | awaiting VirusTotal scan |
+          | \`$(basename "$x86_zip")\` | \`$x86_hash\` | awaiting VirusTotal scan |
+
+          A clean VirusTotal result means many antivirus engines, on that day,
+          detected nothing in that exact file. That is evidence, not a
+          certificate. If some engines flag this release, the result stays
+          published here with an explanation. See RELEASE.md in the repository
+          for the whole process.
+
+          ## Updating
+
+          The plugin checks once a day whether a newer release exists and
+          tells you in its panel. It never downloads or installs anything
+          itself: updating is downloading the new zip from this page and
+          copying the folder over the old one.
+          EOF
+          cat notes.md
+
+      - name: Create the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" dist/*.zip \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "KhaiLongNoteSync $TAG" \
+            --notes-file notes.md \
+            --verify-tag
