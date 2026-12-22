@@ -44,43 +44,68 @@ namespace KhaiLongNoteSync.Spike
         /// </summary>
         public static void Init()
         {
-            try
+            // setInfo runs before Notepad++ has a window. The only work
+            // allowed here is choosing a writable data root, opening the
+            // logs, resolving the language and handing the sync layer its
+            // folders. Everything that creates directories in bulk, claims
+            // the instance, watches session.xml or lists buffers waits for
+            // NPPN_READY, and each step leaves a boot-log milestone first,
+            // so a hang names its own step.
+            BootLog.Guard("init", delegate
             {
                 _pluginsConfigDir = NppApi.PluginsConfigDir();
-                bool fellBack = string.IsNullOrEmpty(_pluginsConfigDir);
-                if (fellBack)
-                    _pluginsConfigDir = Path.Combine(Path.GetTempPath(), "KhaiLongNoteSync-spike-config");
-                _pluginDir = Path.Combine(_pluginsConfigDir, "KhaiLongNoteSync");
+                _pluginDir = BootLog.ChooseDataRoot(_pluginsConfigDir);
+                if (_pluginDir == null)
+                {
+                    // Nowhere writable at all. Stay inert: the menu still
+                    // builds, no tab is touched, and Notepad++ opens.
+                    _pluginDir = Path.Combine(Path.GetTempPath(), "KhaiLongNoteSync");
+                    BootLog.Write("boot_inert_no_writable_root");
+                }
                 _logDir = Path.Combine(_pluginDir, "spike-logs");
-                SpikeLog.Init(_logDir);
+                BootLog.Guard("init_spike_log", delegate { SpikeLog.Init(_logDir); });
                 Ui.GoogleCommands.Init(_pluginDir);
 
                 // Usually ...\Notepad++\plugins\config, so the Notepad++ config
                 // root is two levels up. Derived, not assumed: the log records
                 // the result and whether anything is actually there.
-                _configRoot = fellBack ? null : TwoLevelsUp(_pluginsConfigDir);
-                Editor.TabSyncController.Init(_pluginDir, _configRoot);
+                _configRoot = string.IsNullOrEmpty(_pluginsConfigDir)
+                    ? null : TwoLevelsUp(_pluginsConfigDir);
+                Editor.TabSyncController.Prepare(_pluginDir, _configRoot);
 
                 ResolveLanguage("setInfo");
                 SpikeLog.Write("spike_start",
                     "phase", "setInfo",
-                    "plugins_config_fallback_to_temp", fellBack,
-                    "plugins_config_path", _pluginsConfigDir,
-                    "log_path", SpikeLog.LogPath);
-                LogEnvironment("setInfo");
+                    "plugins_config_path", _pluginsConfigDir ?? SpikeLog.Unknown,
+                    "data_root", _pluginDir,
+                    "log_path", SpikeLog.LogPath ?? SpikeLog.Unknown,
+                    "boot_log_path", BootLog.Path ?? SpikeLog.Unknown,
+                    "version", BootLog.PluginVersion(),
+                    "process_bits", IntPtr.Size * 8);
+                BootLog.Write("boot_setinfo_done");
+            });
+        }
 
+        private static bool _deferredDone;
+
+        /// <summary>
+        /// The heavier half of startup, run at NPPN_READY when Notepad++
+        /// already has its window: the session watcher and the environment
+        /// record. Buffer listing stays with the READY snapshot.
+        /// </summary>
+        public static void DeferredInit()
+        {
+            if (_deferredDone) return;
+            _deferredDone = true;
+            BootLog.Write("boot_ready_deferred_begin");
+            BootLog.Guard("init_environment", delegate { LogEnvironment("ready"); });
+            BootLog.Guard("init_watcher", delegate
+            {
                 _watcher = new SessionWatcher(_configRoot);
                 _watcher.LogLocations();
                 _watcher.Start();
-
-                SnapshotBuffers("setInfo");
-            }
-            catch (Exception ex)
-            {
-                // The log itself may be what failed; WriteException is a no-op
-                // until Init has a path, which is the right behaviour here.
-                SpikeLog.WriteException("init", ex);
-            }
+            });
+            BootLog.Write("boot_ready_deferred_done");
         }
 
         private static string TwoLevelsUp(string dir)
@@ -573,11 +598,14 @@ namespace KhaiLongNoteSync.Spike
             if (code == (uint)NppMsg.NPPN_READY)
             {
                 _readySeen = true;
+                BootLog.Write("boot_ready_seen");
+                DeferredInit();
                 LogLanguageObserved("ready");
-                LogEnvironment("ready");
                 SnapshotBuffers("ready");
                 if (_watcher != null)
-                    _watcher.SnapshotNow("ready");
+                    BootLog.Guard("watcher_snapshot_ready",
+                        delegate { _watcher.SnapshotNow("ready"); });
+                BootLog.Write("boot_ready_spike_done");
                 return;
             }
             if (code == (uint)NppMsg.NPPN_NATIVELANGCHANGED)

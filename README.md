@@ -182,8 +182,33 @@ about. That recommendation isn't boilerplate. Please take it.
 CI builds two artifacts, `KhaiLongNoteSync-spike-x64` and
 `KhaiLongNoteSync-spike-x86`, each containing
 `KhaiLongNoteSync/KhaiLongNoteSync.dll`. Pick the one that matches your
-Notepad++ (Help → Debug Info will tell you), and copy the whole
-`KhaiLongNoteSync` folder into Notepad++'s `plugins` folder.
+Notepad++ (Help → Debug Info will tell you; x64 Notepad++ needs the x64
+DLL, x86 needs x86, and the wrong one simply will not load). Copy the
+whole `KhaiLongNoteSync` folder into Notepad++'s `plugins` folder, so the
+DLL ends up at `plugins\KhaiLongNoteSync\KhaiLongNoteSync.dll` — for a
+typical install that is
+`C:\Program Files\Notepad++\plugins\KhaiLongNoteSync\KhaiLongNoteSync.dll`
+(x64) or the `Program Files (x86)` equivalent (x86). Copying it into the
+Notepad++ folder itself, rather than its `plugins` subfolder, means
+Notepad++ never sees it.
+
+Copying into Program Files needs an administrator account; running
+Notepad++ afterwards does not. The plugin never writes to its install
+folder. Its data and logs go to the current user's own
+`%APPDATA%\Notepad++\plugins\config\KhaiLongNoteSync` (or the plugins
+config folder Notepad++ reports, when that is writable for the account
+running it), so an install copied in as administrator still works under
+an ordinary account.
+
+### If Notepad++ hangs or closes on startup
+
+Remove or rename the `plugins\KhaiLongNoteSync` folder and Notepad++
+opens without the plugin; your notes and tabs are untouched either way.
+Then look at
+`%APPDATA%\Notepad++\plugins\config\KhaiLongNoteSync\logs\startup.log`:
+it records one line per startup milestone with the plugin version and
+architecture, and the last line is the step that did not finish. Check
+the file before attaching it anywhere, since it contains local paths.
 
 ## Building from source
 

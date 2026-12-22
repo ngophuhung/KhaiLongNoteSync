@@ -89,9 +89,12 @@ namespace KhaiLongNoteSync.Editor
         private static bool _syncing;
         private static bool _inTick;
         private static bool _readOnly;
-        private static FileStream _ownerLock;
+        private static Mutex _ownerMutex;
+        private static bool _ownerMutexHeld;
         private static System.Windows.Forms.Timer _timer;
-        private static SynchronizationContext _ui;
+        private static Control _uiMarshaller;
+        private static bool _prepared;
+        private static bool _initialised;
         private static GoogleCommands.Context _google;
         private static SyncReport _lastReport;
         private static DateTime? _lastSyncUtc;
@@ -118,10 +121,24 @@ namespace KhaiLongNoteSync.Editor
 
         // ---- lifecycle -----------------------------------------------------
 
-        public static void Init(string pluginDir, string configRoot)
+        /// <summary>
+        /// setInfo only hands over folders. Creating the store, minting the
+        /// machine identity and claiming the instance all wait for
+        /// NPPN_READY: before that, Notepad++ has no window yet, and work
+        /// done then is work that can hang a window nobody has seen.
+        /// </summary>
+        public static void Prepare(string pluginDir, string configRoot)
         {
             _pluginDir = pluginDir;
             _configRoot = configRoot;
+            _prepared = true;
+        }
+
+        private static void EnsureInitialised()
+        {
+            if (_initialised || !_prepared) return;
+            _initialised = true;
+            BootLog.Write("boot_sync_init_begin");
             try
             {
                 _options = new CoreOptions();
@@ -132,43 +149,81 @@ namespace KhaiLongNoteSync.Editor
                 _options.ShouldDeferApply = IsOpenNote;
                 LoadSettings();
                 ClaimInstance();
+                BootLog.Write("boot_sync_init_done", "read_only", _readOnly);
             }
-            catch (Exception ex) { SpikeLog.WriteException("sync_init", ex); }
+            catch (Exception ex)
+            {
+                _local = null;
+                BootLog.WriteException("sync_init", ex);
+                SpikeLog.WriteException("sync_init", ex);
+            }
         }
 
         /// <summary>
         /// One window owns sync. A second Notepad++ on the same machine shows
         /// state and says who is in charge, because two engines writing one
         /// store would be a conflict generator, not a feature.
+        ///
+        /// A named mutex scoped to this logon session, never a lock file: a
+        /// file created by an administrator account, or left behind by a
+        /// crash, would make every later ordinary-account window read-only
+        /// forever, and opening it could block on sharing rules. WaitOne(0)
+        /// cannot wait at all, and Windows releases the mutex when the
+        /// process dies, however it dies.
         /// </summary>
         private static void ClaimInstance()
         {
             try
             {
-                string path = Path.Combine(_pluginDir, "sync-owner.lock");
-                _ownerLock = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite,
-                    FileShare.None);
-                _readOnly = false;
+                string name = "Local\\KhaiLongNoteSync-owner-"
+                    + Math.Abs((_pluginDir ?? "").ToLowerInvariant().GetHashCode())
+                        .ToString(System.Globalization.CultureInfo.InvariantCulture);
+                bool created;
+                _ownerMutex = new Mutex(false, name, out created);
+                _ownerMutexHeld = _ownerMutex.WaitOne(0, false);
+                _readOnly = !_ownerMutexHeld;
+                SpikeLog.Write("sync_instance",
+                    "role", _readOnly ? "read_only_second_window" : "owner");
             }
-            catch (IOException)
+            catch (AbandonedMutexException)
             {
-                _readOnly = true;
-                SpikeLog.Write("sync_instance", "role", "read_only_second_window");
+                // The previous owner died holding it. That makes this window
+                // the owner, which is the whole point of a mutex over a file.
+                _ownerMutexHeld = true;
+                _readOnly = false;
             }
             catch (Exception ex)
             {
+                // Failing to claim must not fail startup. Read-only is the
+                // safe side: notes stay put and the panel says why.
                 _readOnly = true;
-                SpikeLog.WriteException("sync_instance_lock", ex);
+                SpikeLog.WriteException("sync_instance_mutex", ex);
             }
         }
 
         public static void OnReady()
         {
-            if (_ready || _local == null) return;
+            if (_ready) return;
             _ready = true;
-            _ui = SynchronizationContext.Current;
+            BootLog.Write("boot_sync_ready_begin");
+            EnsureInitialised();
+            if (_local == null)
+            {
+                BootLog.Write("boot_sync_ready_inert");
+                return;
+            }
             try
             {
+                // Notepad++ is a native program: there is no WinForms
+                // SynchronizationContext on its UI thread for a plugin to
+                // borrow, and SynchronizationContext.Current is null here.
+                // Posting through a null context used to run sync results
+                // on the background thread, where SendMessage into the
+                // editor and WinForms calls can hang or crash the host.
+                // A hidden control created on this thread is the marshaller.
+                _uiMarshaller = new Control();
+                IntPtr handle = _uiMarshaller.Handle;
+                BootLog.Write("boot_ui_marshaller", "handle_created", handle != IntPtr.Zero);
                 // The listing at READY is the first one worth believing.
                 foreach (TabInfo tab in NppEditor.ListTabs())
                 {
@@ -193,23 +248,39 @@ namespace KhaiLongNoteSync.Editor
 
                 if (!_readOnly && SignedIn())
                 {
-                    _nextPollUtc = DateTime.UtcNow.AddSeconds(20);
-                    _nextFullUtc = DateTime.UtcNow.AddMinutes(10);
-                    StartSync(false, "startup");
+                    // Not inside NPPN_READY itself. The first sync waits for
+                    // the timer, by which time Notepad++ has finished
+                    // opening and the user can see what is happening.
+                    _nextPollUtc = DateTime.UtcNow.AddSeconds(35);
+                    _nextFullUtc = DateTime.UtcNow.AddSeconds(15);
                 }
+                BootLog.Write("boot_sync_ready_done");
             }
-            catch (Exception ex) { SpikeLog.WriteException("sync_ready", ex); }
+            catch (Exception ex)
+            {
+                BootLog.WriteException("sync_ready", ex);
+                SpikeLog.WriteException("sync_ready", ex);
+            }
         }
 
         public static void CleanUp()
         {
-            try
+            BootLog.Guard("sync_cleanup", delegate
             {
                 if (_timer != null) { _timer.Stop(); _timer.Dispose(); _timer = null; }
                 SyncPanel.ShutdownPanel();
-                if (_ownerLock != null) { _ownerLock.Dispose(); _ownerLock = null; }
-            }
-            catch (Exception ex) { SpikeLog.WriteException("sync_cleanup", ex); }
+                if (_uiMarshaller != null) { _uiMarshaller.Dispose(); _uiMarshaller = null; }
+                if (_ownerMutex != null)
+                {
+                    if (_ownerMutexHeld)
+                    {
+                        try { _ownerMutex.ReleaseMutex(); } catch { }
+                        _ownerMutexHeld = false;
+                    }
+                    _ownerMutex.Dispose();
+                    _ownerMutex = null;
+                }
+            });
         }
 
         // ---- settings ------------------------------------------------------
@@ -249,7 +320,12 @@ namespace KhaiLongNoteSync.Editor
 
         private static GoogleCommands.Context Google()
         {
-            if (_google == null || _google.Session == null || !_google.Session.IsSignedIn)
+            // Cached even while signed out. Rebuilding on every call meant
+            // the one-second timer re-read the client file and re-ran DPAPI
+            // every second for a signed-out user, which is exactly the
+            // steady drip of disk and crypto work a startup hang is made of.
+            // Account changes clear the cache explicitly.
+            if (_google == null)
                 _google = GoogleCommands.Build();
             return _google;
         }
@@ -1034,12 +1110,27 @@ namespace KhaiLongNoteSync.Editor
 
         private static void Post(Action action)
         {
-            if (_ui == null) { action(); return; }
-            _ui.Post(delegate
+            Control marshaller = _uiMarshaller;
+            if (marshaller == null || marshaller.IsDisposed)
             {
-                try { action(); }
-                catch (Exception ex) { SpikeLog.WriteException("sync_ui_post", ex); }
-            }, null);
+                // No UI thread to return to. Dropping the result is safe:
+                // the next timer tick reconciles from disk. Running it here,
+                // on a background thread, is the unsafe option.
+                SpikeLog.Write("sync_ui_post", "result", "dropped_no_marshaller");
+                return;
+            }
+            try
+            {
+                marshaller.BeginInvoke((MethodInvoker)delegate
+                {
+                    BootLog.Guard("sync_ui_post", action);
+                });
+            }
+            catch (Exception ex)
+            {
+                BootLog.WriteException("sync_ui_post_begin", ex);
+                SpikeLog.WriteException("sync_ui_post_begin", ex);
+            }
         }
 
         public static void SyncNowInteractive()

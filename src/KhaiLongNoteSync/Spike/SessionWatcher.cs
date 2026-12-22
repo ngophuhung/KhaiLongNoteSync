@@ -13,7 +13,7 @@ namespace KhaiLongNoteSync.Spike
     /// reading it to answer a timing question.
     ///
     /// Two mechanisms on purpose. FileSystemWatcher gives the real timing but
-    /// is known to drop or coalesce events under load; a one-second poll gives
+    /// is known to drop or coalesce events under load; a five-second poll gives
     /// a floor that cannot miss a lasting change. Both feed the same comparison
     /// against the last known state, so an event is logged once, with the
     /// source that noticed it first.
@@ -84,7 +84,7 @@ namespace KhaiLongNoteSync.Spike
             }
             catch (Exception ex) { SpikeLog.WriteException("watcher_root", ex); }
             StartBackupWatcher();
-            _poll = new Timer(delegate { SafeScan("poll"); }, null, 1000, 1000);
+            _poll = new Timer(delegate { SafeScan("poll"); }, null, 5000, 5000);
         }
 
         private void StartBackupWatcher()

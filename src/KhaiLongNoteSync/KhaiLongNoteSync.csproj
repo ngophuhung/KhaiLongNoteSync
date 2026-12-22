@@ -116,6 +116,7 @@
     <Compile Include="Core\Model.cs" />
     <Compile Include="Core\RevisionGraph.cs" />
     <Compile Include="Core\SecretGuard.cs" />
+    <Compile Include="Core\StartupSafety.cs" />
     <Compile Include="Core\SyncEngine.cs" />
   </ItemGroup>
 
@@ -153,6 +154,7 @@
   <ItemGroup>
     <Compile Include="Main.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Spike\BootLog.cs" />
     <Compile Include="Spike\LogRedactor.cs" />
     <Compile Include="Spike\MarkerDialog.cs" />
     <Compile Include="Spike\NppApi.cs" />

@@ -111,6 +111,9 @@
     <Compile Include="..\..\src\KhaiLongNoteSync\Core\SyncEngine.cs">
       <Link>Core\SyncEngine.cs</Link>
     </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\StartupSafety.cs">
+      <Link>Core\StartupSafety.cs</Link>
+    </Compile>
   </ItemGroup>
 
   <ItemGroup>
@@ -148,6 +151,7 @@
     <Compile Include="Harness.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="SecretGuardTests.cs" />
+    <Compile Include="StartupSafetyTests.cs" />
     <Compile Include="TroubleTests.cs" />
     <Compile Include="TwoMachineTests.cs" />
   </ItemGroup>
