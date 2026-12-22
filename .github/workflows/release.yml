@@ -1,22 +1,24 @@
 # Release workflow for KhaiLongNoteSync.
 #
-# Preferred way (build first, publish after): run this workflow by hand
-# from the Actions tab (Release -> Run workflow) and type the version,
-# e.g. 0.1.6. It builds the x64 and x86 zips on the same pinned Windows
-# image as CI, checks the typed version against the version compiled
-# into the DLL, computes SHA-256 for both zips, and only then creates
-# the tag v0.1.6 and the GitHub Release with the zips attached and the
-# hashes in the notes, all in one run. No empty release is published
-# first. If the typed version does not match the DLL, or the tag
-# already exists, the run stops before creating anything.
+# Automatic way (build first, publish after): pushing to main runs this
+# workflow. It reads AssemblyVersion from the code; if that version's
+# tag does not exist yet, it builds the x64 and x86 zips on the same
+# pinned Windows image as CI, computes SHA-256 for both zips, and only
+# then creates the tag and the GitHub Release with the zips attached
+# and the hashes in the notes. If the tag already exists (an ordinary
+# commit that did not bump the version), the run skips quietly and
+# ends green: nothing is rebuilt, nothing is released twice. So
+# releasing is just bumping AssemblyVersion and pushing to main.
 #
-# Pushing a tag like v0.1.4 still works too. The tag may also be
-# created by publishing a release on the GitHub website (Releases ->
-# Create a new release -> Create new tag on publish); in that case the
-# release already exists when this runs, so the last step attaches the
-# zips to it and replaces its title and notes instead of failing on
-# "release already exists". Either way the published release ends up
-# identical.
+# Two fallbacks stay: running by hand from the Actions tab
+# (Release -> Run workflow, type the version), and pushing a tag like
+# v0.1.4. A hand run stops before creating anything if the typed
+# version does not match the DLL or the tag already exists. A tag
+# created by publishing a release on the GitHub website also works:
+# the release already exists when this runs, so the last step attaches
+# the zips to it and replaces its title and notes. A tag whose release
+# already carries both zips is skipped, so re-running never overwrites
+# published bytes or notes.
 #
 # The release notes carry a VirusTotal placeholder on purpose. After the
 # release exists, each zip has a public download link, so the exact file
@@ -28,6 +30,7 @@ name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -40,8 +43,102 @@ on:
 permissions:
   contents: read
 
+# Release runs queue up instead of racing: two pushes in quick
+# succession cannot both decide the tag is free and publish twice.
+# A queued run is never cancelled by a newer one; when it starts, it
+# re-reads the version and the tag, and skips if the release is done.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  # One place decides whether this run releases, and which version:
+  # - push to main: the version in the code. Tag already exists means
+  #   this commit did not bump the version: skip, end green.
+  # - run by hand: the typed version, which must match the DLL and
+  #   whose tag must still be free, or the run stops with an error.
+  # - pushed tag: the tag name, which must match the DLL. If its
+  #   release already carries both zips, skip: published bytes and
+  #   notes are never overwritten by a re-run.
+  decide:
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.decide.outputs.should_release }}
+      version: ${{ steps.decide.outputs.version }}
+      tag: ${{ steps.decide.outputs.tag }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+
+      - name: Decide whether this run releases, and which version
+        id: decide
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          compiled=$(grep -oP 'AssemblyVersion\("\K[0-9.]+' \
+            src/KhaiLongNoteSync/Properties/AssemblyInfo.cs | head -1)
+          if [ -z "$compiled" ]; then
+            echo "No AssemblyVersion found in AssemblyInfo.cs" >&2
+            exit 1
+          fi
+          # AssemblyVersion 0.1.7.0 releases as version 0.1.7, tag v0.1.7.
+          auto_version=${compiled%.0}
+          should_release=true
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$REF" != "refs/heads/main" ]; then
+              echo "Run this workflow from the main branch, not $REF." >&2
+              exit 1
+            fi
+            version=$(printf '%s' "$INPUT_VERSION" | tr -d '[:space:]')
+            version=${version#v}
+            if ! printf '%s' "$version" | grep -Eq '^[0-9]+(\.[0-9]+){2,3}$'; then
+              echo "Version '$INPUT_VERSION' does not look like a version. Type e.g. 0.1.6, without the leading v." >&2
+              exit 1
+            fi
+            tag="v$version"
+            if git ls-remote --tags origin "refs/tags/$tag" | grep -q .; then
+              echo "Tag $tag already exists, so this run stops and overwrites nothing." >&2
+              exit 1
+            fi
+          elif [ "$REF" = "refs/heads/main" ]; then
+            version=$auto_version
+            tag="v$version"
+            if git ls-remote --tags origin "refs/tags/$tag" | grep -q .; then
+              echo "Tag $tag already exists; this push did not bump the version, so there is nothing to release. Skipping."
+              should_release=false
+            else
+              echo "Version $version in the code has no tag yet; this push releases it."
+            fi
+          else
+            tag=$REF_NAME
+            version=${tag#v}
+            zip_count=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
+              --json assets --jq '[.assets[] | select(.name | endswith(".zip"))] | length' \
+              2>/dev/null || echo 0)
+            if [ "$zip_count" -ge 2 ]; then
+              echo "Release $tag already carries $zip_count zip assets; skipping so published bytes and notes are never overwritten."
+              should_release=false
+            fi
+          fi
+          if [ "$compiled" != "$version" ] && [ "$compiled" != "$version.0" ]; then
+            echo "Version $version does not match AssemblyVersion $compiled. Nothing was tagged or published." >&2
+            exit 1
+          fi
+          echo "should_release=$should_release" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Decision: should_release=$should_release version=$version tag=$tag (AssemblyVersion $compiled)."
+
   build:
+    needs: decide
+    if: needs.decide.outputs.should_release == 'true'
+
     runs-on: windows-2022
     strategy:
       fail-fast: false
@@ -52,39 +149,14 @@ jobs:
       - name: Check out the code
         uses: actions/checkout@v6
 
-      # One place decides which version this run releases:
-      # - run by hand: the typed version; the tag is created later,
-      #   after the build, by the release job.
-      # - pushed tag: the tag name.
-      # The version must match the DLL either way, and a hand run stops
-      # here, before building or creating anything, if the tag already
-      # exists: an existing tag is never moved or overwritten.
-      - name: The version must match the DLL, and a hand run needs a free tag
+      # The decide job already chose the version; check it once more
+      # against the DLL being built, on the machine that builds it.
+      - name: The version must match the DLL
         shell: pwsh
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
-          REF: ${{ github.ref }}
-          INPUT_VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.decide.outputs.version }}
+          TAG: ${{ needs.decide.outputs.tag }}
         run: |
-          if ($env:EVENT_NAME -eq 'workflow_dispatch') {
-            if ($env:REF -ne 'refs/heads/main') {
-              throw "Run this workflow from the main branch, not $env:REF. The tag will point at the commit you run it from."
-            }
-            $version = $env:INPUT_VERSION.Trim().TrimStart('v')
-            if ($version -notmatch '^[0-9]+(\.[0-9]+){2,3}$') {
-              throw "Version '$env:INPUT_VERSION' does not look like a version. Type e.g. 0.1.6, without the leading v."
-            }
-            $tag = "v$version"
-            $existing = git ls-remote --tags origin "refs/tags/$tag"
-            if ($LASTEXITCODE -ne 0) { throw "Could not check whether tag $tag already exists." }
-            if ($existing) {
-              throw "Tag $tag already exists, so this run stops and overwrites nothing. Delete the old release and its tag first if that tag was a mistake, or release a new version."
-            }
-          } else {
-            $tag = $env:REF_NAME
-            $version = $tag.TrimStart('v')
-          }
           $assemblyInfo = Get-Content src/KhaiLongNoteSync/Properties/AssemblyInfo.cs -Raw
           # -match, not -notmatch: only -match populates $Matches in PowerShell.
           if ($assemblyInfo -match 'AssemblyVersion\("([0-9.]+)"\)') {
@@ -93,12 +165,12 @@ jobs:
             throw "No AssemblyVersion found in AssemblyInfo.cs"
           }
           # Version 0.1.4 matches AssemblyVersion 0.1.4.0; 0.1.4.0 matches too.
-          if ($compiled -ne $version -and $compiled -ne "$version.0") {
-            throw "Version $version does not match AssemblyVersion $compiled. Bump AssemblyInfo.cs, or release the version that is actually in the code. Nothing was tagged or published."
+          if ($compiled -ne $env:VERSION -and $compiled -ne "$env:VERSION.0") {
+            throw "Version $env:VERSION does not match AssemblyVersion $compiled. Nothing was tagged or published."
           }
-          Write-Host "Version $version (tag $tag), AssemblyVersion ${compiled}: match."
-          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
-          "TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "Version $env:VERSION (tag $env:TAG), AssemblyVersion ${compiled}: match."
+          "VERSION=$env:VERSION" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "TAG=$env:TAG" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Add MSBuild to PATH
         uses: microsoft/setup-msbuild@v3.0.0
@@ -136,7 +208,8 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: build
+    needs: [decide, build]
+    if: needs.decide.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -149,41 +222,51 @@ jobs:
           merge-multiple: true
           path: dist
 
-      # Same decision as the build job, repeated here because jobs do
-      # not share environment. On a hand run this is also the last
-      # safety check before anything is created: the build took a few
-      # minutes, so confirm the tag and release are still free.
-      - name: Resolve the tag, and on a hand run confirm it is still free
+      # The build took a few minutes and runs queue instead of racing,
+      # but check the tag once more right before creating anything.
+      # On an automatic main push, a tag that appeared meanwhile means
+      # the release already happened: skip quietly, end green. On a
+      # hand run it is an error, because a person asked for that exact
+      # version. A pushed tag is expected to exist.
+      - name: Confirm the tag is still free before creating anything
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
-          REF_NAME: ${{ github.ref_name }}
-          INPUT_VERSION: ${{ inputs.version }}
+          REF: ${{ github.ref }}
+          VERSION: ${{ needs.decide.outputs.version }}
+          TAG: ${{ needs.decide.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            version=$(printf '%s' "$INPUT_VERSION" | tr -d '[:space:]')
-            version=${version#v}
-            tag="v$version"
-            if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
-              echo "Tag $tag already exists; stopping without overwriting anything." >&2
-              echo "Delete the old release and its tag first if that tag was a mistake, or release a new version." >&2
-              exit 1
-            fi
-            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-              echo "Release $tag already exists; stopping without overwriting anything." >&2
-              exit 1
-            fi
-          else
-            tag="$REF_NAME"
-            version=${tag#v}
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "SKIP_RELEASE=false" >> "$GITHUB_ENV"
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF" != "refs/heads/main" ]; then
+            echo "Tag $TAG was pushed; completing its release."
+            exit 0
           fi
-          echo "Releasing version $version as tag $tag."
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          echo "TAG=$tag" >> "$GITHUB_ENV"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "Tag $TAG already exists; stopping without overwriting anything." >&2
+              exit 1
+            fi
+            echo "Tag $TAG appeared while building; the release already happened, so this run skips."
+            echo "SKIP_RELEASE=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "Release $TAG already exists; stopping without overwriting anything." >&2
+              exit 1
+            fi
+            echo "Release $TAG appeared while building; skipping."
+            echo "SKIP_RELEASE=true" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          echo "Tag $TAG is still free; creating it with the release."
 
       - name: Write the release notes with the hashes
+        if: env.SKIP_RELEASE != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -240,9 +323,10 @@ jobs:
           cat notes.md
 
       # Three ways to reach this step, all supported:
-      # 1. Run by hand: nothing exists yet (checked above). Creating
-      #    the release with --target creates the tag at the commit this
-      #    workflow ran from, after the build already succeeded.
+      # 1. Push to main with a new version, or run by hand: nothing
+      #    exists yet (checked above). Creating the release with
+      #    --target creates the tag at the commit this workflow ran
+      #    from, after the build already succeeded.
       # 2. The tag was pushed directly and no release exists yet:
       #    create it with the zips and the notes.
       # 3. The tag was created by publishing a release on the website,
@@ -251,13 +335,15 @@ jobs:
       #    same-named asset, and set the title and notes to the ones
       #    written above. Re-running a tag run is therefore safe.
       - name: Create or complete the GitHub Release
+        if: env.SKIP_RELEASE != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
         run: |
           set -euo pipefail
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$REF" = "refs/heads/main" ]; then
             echo "Build succeeded; now creating tag $TAG and its release."
             gh release create "$TAG" dist/*.zip \
               --repo "$GITHUB_REPOSITORY" \
