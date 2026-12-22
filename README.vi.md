@@ -183,6 +183,20 @@ CI build hai artifact là `KhaiLongNoteSync-spike-x64` và
 mình (Help → Debug Info sẽ cho bạn biết), rồi chép nguyên thư mục
 `KhaiLongNoteSync` vào thư mục `plugins` của Notepad++.
 
+**Kiểm tra file tải về trước khi cài.** DLL chưa có chữ ký số nên Windows
+SmartScreen có thể cảnh báo nhà phát hành không rõ, và một file nhị phân
+chưa ký mà có nói chuyện với mạng là đúng thứ vài hãng antivirus đoán nhầm.
+Vì vậy mỗi bản phát hành đều được quét trên
+[VirusTotal](https://www.virustotal.com/gui/home/upload), và ghi chú phát
+hành công bố SHA-256 của từng zip cạnh kết quả quét: bạn băm file mình tải
+(`Get-FileHash` trong PowerShell), đối chiếu với ghi chú, rồi mở link
+VirusTotal để xem bản quét của đúng những byte đó. Quét sạch nghĩa là hôm
+đó nhiều hãng không phát hiện gì; đó là bằng chứng, không phải chứng nhận,
+và [RELEASE.md](RELEASE.md) nói thẳng nó chứng minh được gì và không chứng
+minh được gì. Mã băm và link quét của từng bản nằm ở
+[lịch sử phát hành](RELEASE.md#release-history) — bản 0.1.2.0, quét ngày
+22/12/2026, cả hai kiến trúc đều 0/67.
+
 ## Tự build từ mã nguồn
 
 Plugin viết bằng C# trên .NET Framework 4.8, dựng trên khung

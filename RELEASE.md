@@ -50,3 +50,18 @@ Before installing, check the SHA-256 of your download against the release
 notes, and open the VirusTotal link to see the scan of that exact file.
 If the hash differs, do not install it: you have different bytes from the
 ones that were scanned, whatever the file name says.
+
+## Release history
+
+### 0.1.2.0 — scanned 2026-12-22
+
+CI run 9 artifacts, scanned on VirusTotal on 2026-12-22. Both files came
+back **0/67**: no engine detected anything in either zip that day. As
+above, that is evidence, not a certificate — it shows many engines
+recognised nothing harmful in these exact bytes, and it cannot prove a
+file is safe.
+
+| File | SHA-256 | VirusTotal |
+| --- | --- | --- |
+| `KhaiLongNoteSync-spike-x64.zip` | `11f1e17ed1c94d0c67f6b5d359777347aec57e0025d1e61d2603c662aba349ae` | [0/67, 2026-12-22](https://www.virustotal.com/gui/file/11f1e17ed1c94d0c67f6b5d359777347aec57e0025d1e61d2603c662aba349ae/detection) |
+| `KhaiLongNoteSync-spike-x86.zip` | `19ba8130f06399d1db7742d24796ce3d6960b3ed62e725705a4d784a7e5ffbff` | [0/67, 2026-12-22](https://www.virustotal.com/gui/file/19ba8130f06399d1db7742d24796ce3d6960b3ed62e725705a4d784a7e5ffbff) |

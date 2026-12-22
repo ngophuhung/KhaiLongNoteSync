@@ -207,6 +207,9 @@ open the VirusTotal link to see the scan of those exact bytes. A clean
 scan means many engines detected nothing that day; it is evidence, not a
 certificate, and [RELEASE.md](RELEASE.md) says plainly what it does and
 does not prove, including what happens when an engine flags a release.
+The hashes and scan links for each release live in the
+[release history](RELEASE.md#release-history) — version 0.1.2.0, scanned
+2026-12-22, came back 0/67 on both architectures.
 
 Copying into Program Files needs an administrator account; running
 Notepad++ afterwards does not. The plugin never writes to its install
