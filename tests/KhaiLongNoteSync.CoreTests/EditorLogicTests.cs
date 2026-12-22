@@ -458,6 +458,82 @@ namespace KhaiLongNoteSync.CoreTests
                     "same backup file, same decision");
             });
 
+            T.Test("adoption outcome: a failed save stays waiting, a skip does not", delegate
+            {
+                // The mixed case from review: one chosen tab fails to save,
+                // one lands, and a third was deferred earlier. Two tabs are
+                // still waiting afterwards, not zero.
+                var candidates = EditorLogic.BuildAdoptionCandidates(
+                    new List<LiveTabInfo>
+                    {
+                        Live(11, "new 1", 0, 0), Live(12, "new 2", 0, 1),
+                        Live(13, "new 3", 0, 2),
+                    },
+                    new List<SessionTab>
+                    {
+                        Row("new 1", 0, 0, BackupDir + "\\new 1@2026"),
+                        Row("new 2", 0, 1, BackupDir + "\\new 2@2026"),
+                        Row("new 3", 0, 2, BackupDir + "\\new 3@2026"),
+                    },
+                    new List<BackupFileInfo>
+                    {
+                        Backup("new 1@2026"), Backup("new 2@2026"), Backup("new 3@2026"),
+                    });
+                T.Equal(3, candidates.Count, "three candidates");
+                var decided = new HashSet<string>();
+                var deferred = new HashSet<string>
+                {
+                    EditorLogic.AdoptionDecisionKey(candidates[2]),
+                };
+
+                EditorLogic.RecordAdoptionOutcome(candidates[0], true, false,
+                    decided, deferred);   // chosen, save failed
+                EditorLogic.RecordAdoptionOutcome(candidates[1], true, true,
+                    decided, deferred);   // chosen, note landed
+
+                T.Equal(2, EditorLogic.AdoptionUndecidedCount(candidates, decided),
+                    "failed plus deferred are still waiting");
+                T.True(!decided.Contains(EditorLogic.AdoptionDecisionKey(candidates[0])),
+                    "the failed tab was not marked decided");
+                T.True(!deferred.Contains(EditorLogic.AdoptionDecisionKey(candidates[0])),
+                    "nor deferred, so it is offered again");
+
+                // After a restart the same backup files are the same
+                // candidates, and the failed one reopens the dialog.
+                var restarted = EditorLogic.BuildAdoptionCandidates(
+                    new List<LiveTabInfo>
+                    {
+                        Live(91, "new 1", 0, 0), Live(92, "new 2", 0, 1),
+                        Live(93, "new 3", 0, 2),
+                    },
+                    new List<SessionTab>
+                    {
+                        Row("new 1", 0, 0, BackupDir + "\\new 1@2026"),
+                        Row("new 2", 0, 1, BackupDir + "\\new 2@2026"),
+                        Row("new 3", 0, 2, BackupDir + "\\new 3@2026"),
+                    },
+                    new List<BackupFileInfo>
+                    {
+                        Backup("new 1@2026"), Backup("new 2@2026"), Backup("new 3@2026"),
+                    });
+                var offered = EditorLogic.AdoptionToPrompt(restarted,
+                    new HashSet<string>(decided), new HashSet<string>(deferred));
+                T.Equal(2, offered.Count, "restart offers the failed and deferred tabs");
+                T.Equal(2, EditorLogic.AdoptionUndecidedCount(restarted, decided),
+                    "and the panel count agrees");
+
+                // Deliberately leaving a tab unticked is a decision: it is
+                // not offered again.
+                EditorLogic.RecordAdoptionOutcome(restarted[0], false, false,
+                    decided, deferred);
+                EditorLogic.RecordAdoptionOutcome(restarted[2], false, false,
+                    decided, deferred);
+                T.Equal(0, EditorLogic.AdoptionUndecidedCount(restarted, decided),
+                    "skipped tabs stop waiting");
+                T.Equal(0, EditorLogic.AdoptionToPrompt(restarted, decided, deferred).Count,
+                    "and never prompt again");
+            });
+
             T.Test("adoption: a tab the session can name joins its backup and starts ticked", delegate
             {
                 var list = EditorLogic.BuildAdoptionCandidates(

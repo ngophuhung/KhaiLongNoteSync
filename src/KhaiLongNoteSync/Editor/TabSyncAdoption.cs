@@ -88,12 +88,19 @@ namespace KhaiLongNoteSync.Editor
                     return;
                 }
 
+                // Unticked means the user deliberately skipped that tab, so
+                // it is decided now. A ticked tab is decided only after its
+                // note has really landed; marking it before the save would
+                // drop a failed tab from every future dialog. Each outcome
+                // is saved as it happens, so a crash mid-list keeps the
+                // successes and leaves the rest undecided.
+                var chosenKeys = new HashSet<string>();
+                foreach (AdoptionCandidate candidate in chosen)
+                    chosenKeys.Add(EditorLogic.AdoptionDecisionKey(candidate));
                 foreach (AdoptionCandidate candidate in shown)
-                {
-                    string key = EditorLogic.AdoptionDecisionKey(candidate);
-                    decided.Add(key);
-                    deferred.Remove(key);
-                }
+                    if (!chosenKeys.Contains(EditorLogic.AdoptionDecisionKey(candidate)))
+                        EditorLogic.RecordAdoptionOutcome(candidate, false, false,
+                            decided, deferred);
                 SaveAdoptionDecisions(decided, deferred);
 
                 int adopted = 0;
@@ -104,9 +111,21 @@ namespace KhaiLongNoteSync.Editor
                 {
                     foreach (AdoptionCandidate candidate in chosen)
                     {
-                        string problem = candidate.HasLiveTab
-                            ? AdoptLive(candidate)
-                            : AdoptOrphan(candidate);
+                        string problem;
+                        try
+                        {
+                            problem = candidate.HasLiveTab
+                                ? AdoptLive(candidate)
+                                : AdoptOrphan(candidate);
+                        }
+                        catch (Exception ex)
+                        {
+                            SpikeLog.WriteException("sync_adoption_item", ex);
+                            problem = ex.Message;
+                        }
+                        EditorLogic.RecordAdoptionOutcome(candidate, true,
+                            problem == null, decided, deferred);
+                        SaveAdoptionDecisions(decided, deferred);
                         if (problem == null) adopted++;
                         else problems.Add(candidate.TabName + ": " + problem);
                     }
@@ -117,8 +136,11 @@ namespace KhaiLongNoteSync.Editor
                     if (wasCurrent != 0) NppEditor.Activate(wasCurrent);
                 }
                 RefreshOpenNotes();
-                _adoptionWaiting = EditorLogic.AdoptionUndecidedCount(candidates, decided) - adopted;
-                if (_adoptionWaiting < 0) _adoptionWaiting = 0;
+                // Failed and deferred candidates are both still undecided,
+                // so the count is read straight from the decision set. The
+                // old "- adopted" double-subtracted successes and could
+                // report 0 while two tabs were still waiting.
+                _adoptionWaiting = EditorLogic.AdoptionUndecidedCount(candidates, decided);
                 SpikeLog.Write("sync_adoption", "candidates", shown.Count,
                     "chosen", chosen.Count, "adopted", adopted,
                     "skipped", shown.Count - chosen.Count, "problems", problems.Count,
@@ -360,7 +382,7 @@ namespace KhaiLongNoteSync.Editor
             string path = NppEditor.PathOf(candidate.BufferId);
             if (!EditorLogic.IsUntitledPath(path)) return "tab-already-has-a-file";
             Track track = TrackFor(candidate.BufferId);
-            if (track.NoteId != null) return "already-a-note";
+            if (track.NoteId != null) return null; // already landed as a note
             track.Excluded = false;
             string problem;
             string noteId = ConvertBufferToNote(track, out problem);

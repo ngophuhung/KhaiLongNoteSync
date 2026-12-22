@@ -15,7 +15,7 @@
 > Đây là phần quan trọng trước khi bạn tin nó với bất cứ thứ gì: lần đăng
 > nhập thật vào tài khoản Google thật đã thành công ngày 22/12/2026, qua cả
 > màn hình đồng ý, nhưng đồng bộ giữa hai máy thật vẫn đang được kiểm chứng.
-> Logic có thể làm mất ghi chú được phủ bởi 165 test tự động, và plugin build
+> Logic có thể làm mất ghi chú được phủ bởi 166 test tự động, và plugin build
 > sạch trong CI. Hãy thử bằng một ghi chú vô hại trước. Đừng nhận nuôi cả một
 > màn hình tab nháp cũ ngay ở vòng đầu.
 >

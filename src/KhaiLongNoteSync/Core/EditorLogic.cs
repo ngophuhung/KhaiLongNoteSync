@@ -724,6 +724,26 @@ namespace KhaiLongNoteSync.Core
             return fresh ? result : new List<AdoptionCandidate>();
         }
 
+        /// <summary>
+        /// Record one adoption outcome. A candidate is decided only when the
+        /// note really landed, or when the user deliberately left it
+        /// unticked. A chosen candidate whose save failed stays undecided
+        /// and undeferred, so the panel keeps counting it and the dialog
+        /// offers it again after a restart instead of silently dropping it.
+        /// </summary>
+        public static void RecordAdoptionOutcome(AdoptionCandidate candidate,
+            bool chosen, bool succeeded, ICollection<string> decided,
+            ICollection<string> deferred)
+        {
+            string key = AdoptionDecisionKey(candidate);
+            if (!chosen || succeeded)
+            {
+                if (decided != null && !decided.Contains(key)) decided.Add(key);
+            }
+            else if (decided != null) decided.Remove(key);
+            if (deferred != null) deferred.Remove(key);
+        }
+
         public static int AdoptionUndecidedCount(
             List<AdoptionCandidate> candidates, ICollection<string> decided)
         {

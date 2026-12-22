@@ -1406,8 +1406,9 @@ namespace KhaiLongNoteSync.Editor
             }
             _updateChecking = true;
             _updateCheckedThisSession = true;
-            _updateLastCheckUtc = DateTime.UtcNow;
-            SaveSettings();
+            // The daily stamp is written only when GitHub actually answers
+            // (see FinishUpdateCheck). Stamping the attempt here would let
+            // one offline moment silence update checks for a whole day.
             string current = CurrentVersion;
             string skipped = _updateSkippedVersion;
             var thread = new Thread(new ThreadStart(delegate
@@ -1444,6 +1445,11 @@ namespace KhaiLongNoteSync.Editor
                 "http_status", result.HttpStatus,
                 "version", result.Release == null ? "none" : result.Release.Version,
                 "current", CurrentVersion);
+            if (result.Code != "check-failed")
+            {
+                _updateLastCheckUtc = DateTime.UtcNow;
+                SaveSettings();
+            }
             if (result.Code == "update-available")
             {
                 _knownUpdate = result.Release;

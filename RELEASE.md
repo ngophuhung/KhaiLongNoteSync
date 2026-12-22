@@ -73,6 +73,20 @@ ones that were scanned, whatever the file name says.
 
 ## Release history
 
+### 0.1.5.0 — awaiting VirusTotal scan
+
+Fixes an adoption bookkeeping bug found in review: a ticked old tab was
+marked decided before its note had actually been saved, so a failed save
+could drop the tab from every future adoption dialog, and the panel's
+waiting count could report 0 while tabs were still waiting. A tab is now
+decided only when its note has landed or the user deliberately left it
+unticked; a failed tab stays waiting and is offered again after a
+restart. The daily update-check stamp likewise now records a real answer
+from GitHub, not a failed attempt. CI artifacts for this version still
+need their VirusTotal scan before the release is announced: scan the
+exact x64 and x86 zips, then record each SHA-256 and result link here.
+Until then this version is not a published release.
+
 ### 0.1.4.0 — awaiting VirusTotal scan
 
 Adds the daily update check: the panel and a short dialog announce a
