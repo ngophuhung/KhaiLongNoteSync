@@ -73,6 +73,23 @@ ones that were scanned, whatever the file name says.
 
 ## Release history
 
+### 0.1.6.0 — awaiting VirusTotal scan
+
+Fixes dialog text gluing words together: a multiline WinForms text box
+only breaks lines on CRLF and swallows a lone LF, so the adoption
+result showed the safety-copy path fused to the sentence after it.
+Every read-only dialog body now has its newlines respelled at the one
+door they all pass through, and the safety-copy path sits on its own
+line with a blank line before the next sentence, in both languages.
+The adoption result also names the panel's menu path (Plugins, then
+KhaiLongNoteSync, then the panel item) and carries an Open panel
+button beside Close; every other message outside the panel that
+points at it now spells out that path too.
+CI artifacts for this version still need their VirusTotal scan before
+the release is announced: scan the exact x64 and x86 zips, then record
+each SHA-256 and result link here. Until then this version is not a
+published release.
+
 ### 0.1.5.0 — awaiting VirusTotal scan
 
 Fixes an adoption bookkeeping bug found in review: a ticked old tab was

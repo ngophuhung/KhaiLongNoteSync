@@ -47,6 +47,22 @@ namespace KhaiLongNoteSync.Ui
         {
             get { return Pick("Synced notes panel", "Panel ghi chú đồng bộ"); }
         }
+        /// <summary>
+        /// Where the panel lives, spelled out. A dialog that says "the panel
+        /// lists them" without saying where the panel is sends a new user
+        /// hunting through menus, which is exactly what a real adoption
+        /// dialog did on 2026-12-22. Every message outside the panel that
+        /// points at it carries this line, with the menu item's real name
+        /// in the interface language.
+        /// </summary>
+        public static string PanelWhere
+        {
+            get
+            {
+                return Pick("The panel is under Plugins → KhaiLongNoteSync → \"" + MenuPanel + "\".",
+                            "Panel nằm ở menu Plugins → KhaiLongNoteSync → \"" + MenuPanel + "\".");
+            }
+        }
         public static string MenuSyncNow
         {
             get { return Pick("Sync now", "Đồng bộ ngay"); }
@@ -228,12 +244,14 @@ namespace KhaiLongNoteSync.Ui
                     "of it.\n\n" +
                     "Sign in with Google and the notes you already have will go up on the next sync. " +
                     "You don't have to recreate anything, and signing in later loses nothing.\n\n" +
+                    PanelWhere + "\n\n" +
                     "Sign in now?",
                     "Máy này chưa có ai đăng nhập, nên ghi chú của bạn chỉ nằm ở đây, không ở đâu khác " +
                     "cả. Plugin vẫn giữ chúng, vẫn sao lưu lịch sử, vẫn liệt kê trong panel — nhưng " +
                     "chưa có gì tới Drive, và máy khác không thấy được chút nào.\n\n" +
                     "Bạn đăng nhập bằng Google nhé, những ghi chú đang có sẽ đi lên ở lượt đồng bộ kế " +
                     "tiếp. Bạn không phải tạo lại gì cả, và đăng nhập muộn cũng không mất gì.\n\n" +
+                    PanelWhere + "\n\n" +
                     "Bạn đăng nhập ngay bây giờ chứ?");
             }
         }
@@ -264,9 +282,9 @@ namespace KhaiLongNoteSync.Ui
             {
                 return Pick(
                     "A sync is already running, so this click didn't start a second one. The panel " +
-                    "shows the result when it finishes.",
+                    "shows the result when it finishes. " + PanelWhere,
                     "Một lượt đồng bộ đang chạy rồi, nên lần bấm này không khởi động thêm lượt nữa. " +
-                    "Panel sẽ hiện kết quả khi nó xong.");
+                    "Panel sẽ hiện kết quả khi nó xong. " + PanelWhere);
             }
         }
 
@@ -306,8 +324,10 @@ namespace KhaiLongNoteSync.Ui
         {
             get
             {
-                return Pick("This tab is already a synced note. The panel shows where it stands.",
-                            "Tab này đã là ghi chú đồng bộ rồi. Panel cho thấy nó đang ở trạng thái nào.");
+                return Pick("This tab is already a synced note. The panel shows where it stands. " +
+                            PanelWhere,
+                            "Tab này đã là ghi chú đồng bộ rồi. Panel cho thấy nó đang ở trạng thái nào. " +
+                            PanelWhere);
             }
         }
 
@@ -624,9 +644,9 @@ namespace KhaiLongNoteSync.Ui
         {
             return Pick(
                 "\"" + Safe(title) + "\" is a synced note now. It goes up on the next sync, and the panel " +
-                "shows it from here on.",
+                "shows it from here on. " + PanelWhere,
                 "\"" + Safe(title) + "\" giờ là ghi chú đồng bộ rồi. Nó sẽ đi lên ở lượt đồng bộ kế tiếp, " +
-                "và từ đây panel sẽ hiện nó.");
+                "và từ đây panel sẽ hiện nó. " + PanelWhere);
         }
 
         public static string BlockedAllowed(string title)
@@ -1675,12 +1695,15 @@ namespace KhaiLongNoteSync.Ui
             }
             if (!string.IsNullOrEmpty(backupFolder))
                 lines.Add(Pick("The safety copy of Notepad++'s backup folder is still at:\n" + backupFolder +
-                               "\nNotepad++'s originals weren't deleted or edited either. Keep the copy until " +
+                               "\n\nNotepad++'s originals weren't deleted or edited either. Keep the copy until " +
                                "you've seen these notes arrive on another machine; after that it's yours to remove.",
                                "Bản sao an toàn của thư mục backup của Notepad++ vẫn nằm ở:\n" + backupFolder +
-                               "\nBản gốc của Notepad++ cũng không bị xóa hay sửa gì cả. Bạn cứ giữ bản sao cho tới " +
+                               "\n\nBản gốc của Notepad++ cũng không bị xóa hay sửa gì cả. Bạn cứ giữ bản sao cho tới " +
                                "khi tận mắt thấy những ghi chú này sang được máy khác; sau đó thì nó là của bạn, gỡ " +
                                "lúc nào tùy bạn."));
+            lines.Add(PanelWhere + " " + Pick(
+                "The button below opens it right away.",
+                "Nút bên dưới mở panel ngay tại đây."));
             return string.Join("\n\n", lines.ToArray());
         }
 

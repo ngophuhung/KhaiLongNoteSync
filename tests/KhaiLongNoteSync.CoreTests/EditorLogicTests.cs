@@ -87,6 +87,28 @@ namespace KhaiLongNoteSync.CoreTests
 
         public static void Register()
         {
+            T.Test("editor: dialog newlines survive a WinForms text box", delegate
+            {
+                // A multiline TextBox only breaks lines on "\r\n" and
+                // swallows a lone "\n", which glued a backup path to the
+                // sentence after it in a real adoption dialog.
+                string body = "Bản sao an toàn vẫn nằm ở:\n" +
+                              @"C:\Users\an\adoption-backups\20261222-110640" +
+                              "\n\nBản gốc cũng không bị xóa.";
+                string shown = EditorLogic.NormalizeNewlinesForTextBox(body);
+                T.Equal("Bản sao an toàn vẫn nằm ở:\r\n" +
+                        @"C:\Users\an\adoption-backups\20261222-110640" +
+                        "\r\n\r\nBản gốc cũng không bị xóa.", shown,
+                        "path on its own line, blank line, then the next sentence");
+                T.Equal("a\r\nb\r\nc\r\nd",
+                        EditorLogic.NormalizeNewlinesForTextBox("a\nb\r\nc\rd"),
+                        "every ending spelling becomes the one a text box honours");
+                T.Equal("", EditorLogic.NormalizeNewlinesForTextBox(null), "null is empty");
+                T.Equal("không xuống dòng",
+                        EditorLogic.NormalizeNewlinesForTextBox("không xuống dòng"),
+                        "plain text is untouched");
+            });
+
             // --------------------------------------------------------------
             // Windows paths
             // --------------------------------------------------------------

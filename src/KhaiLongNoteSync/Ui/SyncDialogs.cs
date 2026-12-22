@@ -544,7 +544,7 @@ namespace KhaiLongNoteSync.Ui
         {
             ShowReport(SyncStrings.AdoptionResultTitle,
                 SyncStrings.AdoptionResult(adopted, skipped, problems, backupFolder),
-                problems != null && problems.Count > 0);
+                problems != null && problems.Count > 0, true);
         }
 
         /// <summary>
@@ -844,7 +844,11 @@ namespace KhaiLongNoteSync.Ui
         {
             var box = new TextBox
             {
-                Text = text ?? "",
+                // A multiline TextBox only breaks lines on "\r\n" and
+                // swallows a lone "\n" whole, gluing the words either side
+                // together. The strings are written with "\n", so they are
+                // respelled here, at the one door every report goes through.
+                Text = EditorLogic.NormalizeNewlinesForTextBox(text),
                 Multiline = true,
                 ReadOnly = true,
                 WordWrap = true,

@@ -129,6 +129,37 @@ namespace KhaiLongNoteSync.Core
         public const string GroupOrphanBackup = "orphan-backup";
         public const string GroupLiveWithoutBackup = "live-without-backup";
 
+        /// <summary>
+        /// Every newline spelled the one way a WinForms TextBox honours.
+        ///
+        /// The interface strings are written with "\n", which is what a
+        /// Label and a MessageBox both understand. A multiline TextBox does
+        /// not: it only breaks lines on "\r\n" and quietly swallows a lone
+        /// "\n", so "...\adoption-backups\20261222-110640" and the sentence
+        /// after it arrived glued together with no space at all. That is
+        /// exactly what a real adoption dialog showed on 2026-12-22. Every
+        /// read-only text box therefore runs its body through here, and
+        /// note text shown in one keeps its line breaks too, whatever
+        /// mixture of endings the note itself carries.
+        /// </summary>
+        public static string NormalizeNewlinesForTextBox(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return string.Empty;
+            var builder = new StringBuilder(text.Length + 16);
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '\r')
+                {
+                    builder.Append("\r\n");
+                    if (i + 1 < text.Length && text[i + 1] == '\n') i++;
+                }
+                else if (c == '\n') builder.Append("\r\n");
+                else builder.Append(c);
+            }
+            return builder.ToString();
+        }
+
         // ------------------------------------------------------------------
         // Windows paths, as strings
         //
