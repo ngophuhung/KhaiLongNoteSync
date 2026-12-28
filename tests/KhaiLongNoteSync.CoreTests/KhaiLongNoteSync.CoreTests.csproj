@@ -82,6 +82,8 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Security" />
   </ItemGroup>
@@ -125,6 +127,9 @@
     </Compile>
     <Compile Include="..\..\src\KhaiLongNoteSync\Core\UpdateCheck.cs">
       <Link>Core\UpdateCheck.cs</Link>
+    </Compile>
+    <Compile Include="..\..\src\KhaiLongNoteSync\Core\UpdateInstall.cs">
+      <Link>Core\UpdateInstall.cs</Link>
     </Compile>
   </ItemGroup>
 
@@ -170,6 +175,7 @@
     <Compile Include="TroubleTests.cs" />
     <Compile Include="TwoMachineTests.cs" />
     <Compile Include="UpdateCheckTests.cs" />
+    <Compile Include="UpdateInstallTests.cs" />
   </ItemGroup>
 
   <Import Project="$(MSBuildBinPath)\Microsoft.CSharp.targets" />
