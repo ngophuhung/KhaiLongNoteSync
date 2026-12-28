@@ -88,7 +88,7 @@ ones that were scanned, whatever the file name says.
 
 ## Release history
 
-### 0.1.9.0 — awaiting VirusTotal scan
+### 0.1.9.0 — scanned 2026-12-28
 
 "Update now": the new-version dialog and the panel banner gain a button
 that downloads this repository's zip for the machine's architecture,
@@ -100,6 +100,19 @@ applying on the next close the user makes themselves. A plugin folder
 under Program Files asks for administrator permission for the swap;
 declining leaves the current version untouched. This replaces the
 notice-only design of 0.1.4.0 at the author's request on 2026-12-28.
+
+Published as the
+[v0.1.9 GitHub Release](https://github.com/ngophuhung/KhaiLongNoteSync/releases/tag/v0.1.9).
+Both release zips were scanned on VirusTotal on 2026-12-28 and came
+back clean: **0/68** on x64 and **0/67** on x86, no engine detected
+anything in either zip that day. The hash of each scanned file matches
+the table in the release notes, so the scan covers the exact bytes
+people download. As above, that is evidence, not a certificate.
+
+| File | SHA-256 | VirusTotal |
+| --- | --- | --- |
+| `KhaiLongNoteSync-v0.1.9-x64.zip` | `c873160cac0ff938bee3fe3c62f9587303854213ff9566edff30f6d726397ad2` | [0/68, 2026-12-28 04:26 UTC](https://www.virustotal.com/gui/file/c873160cac0ff938bee3fe3c62f9587303854213ff9566edff30f6d726397ad2) |
+| `KhaiLongNoteSync-v0.1.9-x86.zip` | `fb213ae4cf81f678a3521c02976496b15ffb27b0a4b9a247d69855e4e2a41574` | [0/67, 2026-12-28 04:27 UTC](https://www.virustotal.com/gui/file/fb213ae4cf81f678a3521c02976496b15ffb27b0a4b9a247d69855e4e2a41574) |
 
 ### 0.1.8.0 — scanned 2026-12-22
 

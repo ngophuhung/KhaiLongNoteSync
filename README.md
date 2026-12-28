@@ -214,10 +214,12 @@ scan means many engines detected nothing that day; it is evidence, not a
 certificate, and [RELEASE.md](RELEASE.md) says plainly what it does and
 does not prove, including what happens when an engine flags a release.
 The hashes and scan links for each release live in the
-[release history](RELEASE.md#release-history) — version 0.1.8.0, scanned
-2026-12-22, came back 0/68 on x64 and 0/67 on x86
-([x64](https://www.virustotal.com/gui/file/6170929c9ca738eebb75b79380b878ef12084aaff70a2549bf2aacdcf052abea),
-[x86](https://www.virustotal.com/gui/file/f2187eb0fb0e352e784805ae094326cfb1da28a18fc969c67fea39bafa0f3dfe)).
+[release history](RELEASE.md#release-history) — version 0.1.9.0, scanned
+2026-12-28, came back 0/68 on x64 and 0/67 on x86
+([x64](https://www.virustotal.com/gui/file/c873160cac0ff938bee3fe3c62f9587303854213ff9566edff30f6d726397ad2),
+[x86](https://www.virustotal.com/gui/file/fb213ae4cf81f678a3521c02976496b15ffb27b0a4b9a247d69855e4e2a41574)).
+Since 0.1.9.0 the new-version dialog and panel also carry an
+**Update now** button, described below.
 
 Releases are automatic: bumping the version in the code and pushing to `main` builds both zips first and only then creates the tag and the release, so there is never an empty release waiting for files. A push that does not bump the version releases nothing.
 
