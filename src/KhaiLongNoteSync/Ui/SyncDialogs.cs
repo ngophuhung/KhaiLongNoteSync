@@ -503,24 +503,27 @@ namespace KhaiLongNoteSync.Ui
         }
 
         /// <summary>
-        /// The update notice. Four buttons, each naming its whole effect:
-        /// open the release page in the browser, skip this version, stop
-        /// the daily check, or just close. Enter and Escape close, because
-        /// the safe answer to "a new version exists" is always "noted".
+        /// The update notice. Five buttons, each naming its whole effect:
+        /// update now, open the release page in the browser, skip this
+        /// version, stop the daily check, or just close. Enter and Escape
+        /// close, because the safe answer to "a new version exists" is
+        /// always "noted"; installing takes a deliberate click.
         /// </summary>
-        /// <returns>"open", "skip", "off" or "close".</returns>
+        /// <returns>"update", "open", "skip", "off" or "close".</returns>
         public static string ShowUpdateAvailable(string currentVersion, ReleaseInfo release)
         {
-            using (var form = UiLayout.Dialog(SyncStrings.UpdateTitle, 640, 460))
+            using (var form = UiLayout.Dialog(SyncStrings.UpdateTitle, 860, 520))
             {
                 var text = UiLayout.ReadOnlyText(SyncStrings.UpdateBody(currentVersion, release));
                 text.BorderStyle = BorderStyle.None;
                 text.BackColor = SystemColors.Window;
                 string choice = "close";
+                Button update = UiLayout.Button(SyncStrings.ButtonUpdateNow);
                 Button open = UiLayout.Button(SyncStrings.ButtonOpenRelease);
                 Button skip = UiLayout.Button(SyncStrings.ButtonSkipVersion);
                 Button off = UiLayout.Button(SyncStrings.ButtonTurnOffUpdateCheck);
                 Button close = UiLayout.Button(SyncStrings.ButtonClose);
+                update.Click += delegate { choice = "update"; form.Close(); };
                 open.Click += delegate { choice = "open"; form.Close(); };
                 skip.Click += delegate { choice = "skip"; form.Close(); };
                 off.Click += delegate { choice = "off"; form.Close(); };
@@ -530,7 +533,7 @@ namespace KhaiLongNoteSync.Ui
                 root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
                 root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 root.Controls.Add(text, 0, 0);
-                root.Controls.Add(UiLayout.Row(true, open, skip, off, close), 0, 1);
+                root.Controls.Add(UiLayout.Row(true, update, open, skip, off, close), 0, 1);
                 form.Controls.Add(root);
                 form.AcceptButton = close;
                 form.CancelButton = close;
@@ -538,6 +541,115 @@ namespace KhaiLongNoteSync.Ui
                 form.ShowDialog();
                 return choice;
             }
+        }
+
+        /// <summary>
+        /// Download progress with a working cancel. The download itself runs
+        /// on a background thread; this dialog only reports bytes and hands
+        /// back the cancellation the user asked for.
+        /// </summary>
+        public sealed class UpdateProgressDialog : IDisposable
+        {
+            private readonly Form _form;
+            private readonly ProgressBar _bar;
+            private readonly Label _label;
+            public volatile bool Cancelled;
+
+            public UpdateProgressDialog(string version, string architecture)
+            {
+                _form = UiLayout.Dialog(SyncStrings.UpdateDownloadingTitle, 560, 240);
+                _label = UiLayout.Wrapped(
+                    SyncStrings.UpdateDownloadingBody(version, architecture));
+                _bar = new ProgressBar
+                {
+                    Dock = DockStyle.Fill,
+                    Minimum = 0,
+                    Maximum = 100,
+                    Style = ProgressBarStyle.Continuous,
+                };
+                Button cancel = UiLayout.Button(SyncStrings.ButtonCancel);
+                cancel.Click += delegate { Cancelled = true; cancel.Enabled = false; };
+                var root = UiLayout.Stack();
+                root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                root.Controls.Add(_label, 0, 0);
+                root.Controls.Add(_bar, 0, 1);
+                root.Controls.Add(UiLayout.Row(true, cancel), 0, 2);
+                _form.Controls.Add(root);
+                _form.CancelButton = cancel;
+                _form.FormClosing += delegate(object sender, FormClosingEventArgs e)
+                {
+                    if (!Cancelled && e.CloseReason == CloseReason.UserClosing)
+                    {
+                        Cancelled = true;
+                        e.Cancel = true;
+                    }
+                };
+            }
+
+            public void Show() { _form.Show(); }
+            public void Report(long done, long total)
+            {
+                if (_form.IsDisposed) return;
+                try
+                {
+                    _form.BeginInvoke(new Action(delegate
+                    {
+                        if (total > 0)
+                        {
+                            _bar.Style = ProgressBarStyle.Continuous;
+                            _bar.Value = (int)Math.Min(100, done * 100 / total);
+                        }
+                        else _bar.Style = ProgressBarStyle.Marquee;
+                    }));
+                }
+                catch (Exception) { }
+            }
+            public void Dispose()
+            {
+                try { _form.Close(); } catch (Exception) { }
+                _form.Dispose();
+            }
+        }
+
+        /// <summary>
+        /// The staged update is verified; the only question left is when
+        /// Notepad++ closes. Escape means "when I close it", the answer
+        /// that changes nothing about the current session.
+        /// </summary>
+        /// <returns>"now" or "later".</returns>
+        public static string AskApplyStagedUpdate(string version, bool needsAdmin)
+        {
+            using (var form = UiLayout.Dialog(SyncStrings.UpdateStagedTitle, 680, 440))
+            {
+                var text = UiLayout.ReadOnlyText(
+                    SyncStrings.UpdateStagedBody(version, needsAdmin));
+                text.BorderStyle = BorderStyle.None;
+                text.BackColor = SystemColors.Window;
+                string choice = "later";
+                Button now = UiLayout.Button(SyncStrings.ButtonCloseAndReopen);
+                Button later = UiLayout.Button(SyncStrings.ButtonApplyOnNextClose);
+                now.Click += delegate { choice = "now"; form.Close(); };
+                later.Click += delegate { choice = "later"; form.Close(); };
+                var root = UiLayout.Stack();
+                root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+                root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                root.Controls.Add(text, 0, 0);
+                root.Controls.Add(UiLayout.Row(true, now, later), 0, 1);
+                form.Controls.Add(root);
+                form.AcceptButton = later;
+                form.CancelButton = later;
+                form.Shown += delegate { later.Focus(); };
+                form.ShowDialog();
+                return choice;
+            }
+        }
+
+        public static void ShowUpdateFailed(string code)
+        {
+            ShowReport(SyncStrings.UpdateFailedTitle,
+                SyncStrings.UpdateFailedBody(code), true, false);
         }
 
         public static void ShowAdoptionResult(int adopted, int skipped, List<string> problems, string backupFolder)

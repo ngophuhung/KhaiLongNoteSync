@@ -78,6 +78,8 @@
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Security" />
     <Reference Include="System.Windows.Forms" />
@@ -122,6 +124,7 @@
     <Compile Include="Core\StartupSafety.cs" />
     <Compile Include="Core\SyncEngine.cs" />
     <Compile Include="Core\UpdateCheck.cs" />
+    <Compile Include="Core\UpdateInstall.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -151,6 +154,7 @@
     <Compile Include="Editor\NppEditor.cs" />
     <Compile Include="Editor\TabSyncController.cs" />
     <Compile Include="Editor\TabSyncAdoption.cs" />
+    <Compile Include="Editor\UpdateInstaller.cs" />
     <Compile Include="Ui\SyncStrings.cs" />
     <Compile Include="Ui\SyncDialogs.cs" />
     <Compile Include="Ui\SyncPanel.cs" />

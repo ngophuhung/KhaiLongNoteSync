@@ -22,6 +22,7 @@ namespace KhaiLongNoteSync.CoreTests
             EditorLogicTests.Register();
             StartupSafetyTests.Register();
             UpdateCheckTests.Register();
+            UpdateInstallTests.Register();
             AccountMenuTests.Register();
             StatusCopyTests.Register();
             AboutTextTests.Register();

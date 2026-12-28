@@ -207,15 +207,21 @@ minh được gì. Mã băm và link quét của từng bản nằm ở
 
 Phát hành là tự động: nâng số phiên bản trong code rồi đẩy lên `main` là workflow dựng hai zip trước, xong mới tạo thẻ và bản phát hành, không bao giờ có bản phát hành trống chờ file. Lượt đẩy không nâng phiên bản thì không phát hành gì cả.
 
-**Bản mới tự thông báo, không tự cài.** Mỗi ngày một lần, sau lượt đồng bộ
-đầu, plugin hỏi API công khai của GitHub xem có bản phát hành mới hơn
-không — không token, không tài khoản, và lượt kiểm tra lỗi hay bị giới hạn
-tần suất chỉ là một dòng nhật ký, không phải hộp thoại làm phiền. Khi có
-bản mới, panel hiện rõ và một hộp thoại ngắn đưa nút mở trang phát hành,
-bỏ qua phiên bản đó, hoặc tắt kiểm tra mỗi ngày. Cập nhật vẫn là tải zip
-từ trang phát hành, đối chiếu SHA-256 và link VirusTotal như trên, rồi chép
-thư mục đè lên bản cũ. Một plugin lặng lẽ tải mã từ mạng về chạy thì đáng
-bị mọi hãng antivirus gắn cờ.
+**Bản mới tự thông báo, nút "Cập nhật ngay" tự cài.** Mỗi ngày một lần, sau
+lượt đồng bộ đầu, plugin hỏi API công khai của GitHub xem có bản phát hành
+mới hơn không — không token, không tài khoản, và lượt kiểm tra lỗi hay bị
+giới hạn tần suất chỉ là một dòng nhật ký, không phải hộp thoại làm phiền.
+Khi có bản mới, panel và một hộp thoại ngắn đưa nút **Cập nhật ngay**, mở
+trang phát hành, bỏ qua phiên bản đó, hoặc tắt kiểm tra mỗi ngày. Cập nhật
+ngay tải zip của chính dự án này đúng kiến trúc máy bạn, đối chiếu SHA-256
+với mã GitHub công bố cho file và mã trong ghi chú phát hành — lệch mã là
+bỏ bản tải, không cài gì cả — để DLL mới chờ cạnh cài đặt của bạn, sao lưu
+DLL hiện tại, rồi chỉ thay sau khi Notepad++ đóng hẳn, mở lại Notepad++ nếu
+bạn chọn vậy. Thư mục plugin nằm trong Program Files thì Windows xin quyền
+quản trị cho việc thay đó; từ chối thì bản hiện tại giữ nguyên. Cài tay từ
+trang phát hành, đối chiếu SHA-256 và link VirusTotal như trên, vẫn chạy
+như trước. Không bấm nút thì không có gì tự tải hay tự cài: một plugin lặng
+lẽ tải mã từ mạng về chạy thì đáng bị mọi hãng antivirus gắn cờ.
 
 ## Tự build từ mã nguồn
 

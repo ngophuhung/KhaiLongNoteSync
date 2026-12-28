@@ -271,6 +271,7 @@ namespace KhaiLongNoteSync.Ui
             private readonly Panel _haltPanel = new Panel();
             private readonly Label _update = UiLayout.Wrapped("");
             private readonly Panel _updatePanel = new Panel();
+            private readonly Button _updateNow = UiLayout.Button(SyncStrings.ButtonUpdateNow);
             private readonly Button _openRelease = UiLayout.Button(SyncStrings.ButtonOpenRelease);
             private readonly Button _skipVersion = UiLayout.Button(SyncStrings.ButtonSkipVersion);
             private readonly Button _syncNow = UiLayout.Button(SyncStrings.ButtonSyncNow);
@@ -362,7 +363,7 @@ namespace KhaiLongNoteSync.Ui
                 updateStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 _update.ForeColor = SystemColors.InfoText;
                 updateStack.Controls.Add(_update, 0, 0);
-                updateStack.Controls.Add(UiLayout.Row(false, _openRelease, _skipVersion), 0, 1);
+                updateStack.Controls.Add(UiLayout.Row(false, _updateNow, _openRelease, _skipVersion), 0, 1);
                 _updatePanel.Controls.Add(updateStack);
                 _updatePanel.Visible = false;
 
@@ -402,6 +403,7 @@ namespace KhaiLongNoteSync.Ui
                 _adopt.Click += delegate { Act(delegate { TabSyncController.AdoptInteractive(); }); };
                 _export.Click += delegate { Act(delegate { TabSyncController.ExportAllInteractive(); }); };
                 _handleHalt.Click += delegate { Act(delegate { TabSyncController.ConfirmHaltInteractive(); }); };
+                _updateNow.Click += delegate { Act(delegate { TabSyncController.UpdateNowInteractive(); }); };
                 _openRelease.Click += delegate { Act(delegate { TabSyncController.OpenKnownUpdatePage(); }); };
                 _skipVersion.Click += delegate { Act(delegate { TabSyncController.SkipKnownUpdate(); }); };
                 _refresh.Click += delegate { RefreshNow(); };
@@ -587,8 +589,15 @@ namespace KhaiLongNoteSync.Ui
                     _halt.Text = SyncStrings.HaltedBanner +
                         (string.IsNullOrEmpty(_snapshot.HaltDetail) ? "" : "\n\n" + _snapshot.HaltDetail);
 
-                _updatePanel.Visible = _snapshot.UpdateRelease != null;
-                if (_snapshot.UpdateRelease != null)
+                _updatePanel.Visible = _snapshot.UpdateRelease != null ||
+                                       _snapshot.PendingUpdateVersion != null;
+                _updateNow.Visible = _snapshot.UpdateRelease != null;
+                _openRelease.Visible = _snapshot.UpdateRelease != null;
+                _skipVersion.Visible = _snapshot.UpdateRelease != null;
+                if (_snapshot.PendingUpdateVersion != null)
+                    _update.Text = SyncStrings.PanelUpdatePending(
+                        _snapshot.PendingUpdateVersion);
+                else if (_snapshot.UpdateRelease != null)
                     _update.Text = SyncStrings.PanelUpdateAvailable(
                         _snapshot.CurrentVersion ?? "?", _snapshot.UpdateRelease);
 

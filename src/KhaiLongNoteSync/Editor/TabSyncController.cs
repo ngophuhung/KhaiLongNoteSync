@@ -46,6 +46,7 @@ namespace KhaiLongNoteSync.Editor
         public int AdoptionWaiting;
         public string CurrentVersion;
         public ReleaseInfo UpdateRelease;
+        public string PendingUpdateVersion;
     }
 
     /// <summary>
@@ -283,6 +284,7 @@ namespace KhaiLongNoteSync.Editor
                 _timer.Start();
                 GoogleCommands.RefreshAccountMenu();
 
+                if (!_readOnly) ArmPendingUpdate();
                 if (!_readOnly)
                 {
                     // The daily update check waits well past startup and
@@ -1177,6 +1179,10 @@ namespace KhaiLongNoteSync.Editor
                 snapshot.AdoptionWaiting = _adoptionWaiting;
                 snapshot.CurrentVersion = CurrentVersion;
                 snapshot.UpdateRelease = _knownUpdate;
+                PendingUpdate pending = UpdateInstaller.LoadPending(_pluginDir);
+                snapshot.PendingUpdateVersion =
+                    pending != null && pending.IsStillPending(CurrentVersion)
+                        ? pending.Version : null;
                 snapshot.LastSyncUtc = _lastSyncUtc;
                 if (_lastReport != null)
                 {
@@ -1374,14 +1380,17 @@ namespace KhaiLongNoteSync.Editor
             Info(_autoNewTabs ? SyncStrings.AutoNewTabsOn : SyncStrings.AutoNewTabsOff);
         }
 
-        // ---- update check -----------------------------------------------------
+        // ---- update check and one-click update ------------------------------
         //
-        // A notice, never an installer: one public GitHub API call, at most
-        // once a day, on a background thread, and every failure is a log
-        // line. The repository has no published release yet, so today the
-        // correct behaviour is silence; the day the first release appears,
-        // the panel and one dialog say so and point at the release page,
-        // where the SHA-256 and VirusTotal link live.
+        // One public GitHub API call, at most once a day, on a background
+        // thread, and every failure is a log line. When a newer release is
+        // known the panel and one dialog say so. "Update now" — added
+        // 2026-12-28 at the author's request, replacing the notice-only
+        // design — downloads this repository's zip for this architecture,
+        // verifies its SHA-256 against the published digest and release
+        // notes, stages it, and lets a helper swap the DLL after
+        // Notepad++ closes, with the old DLL backed up first. Nothing
+        // downloads or installs without that button.
 
         public static void CommandCheckUpdates()
         {
@@ -1422,6 +1431,127 @@ namespace KhaiLongNoteSync.Editor
         public static void OpenKnownUpdatePage()
         {
             if (_knownUpdate != null) OpenReleasePage(_knownUpdate.HtmlUrl);
+        }
+
+        /// <summary>
+        /// "Update now": fetch the latest release afresh (the known update
+        /// may have been remembered from settings without its assets),
+        /// download and verify the zip for this architecture with progress,
+        /// then ask when Notepad++ should close. Every refusal is shown;
+        /// nothing installs on a hash mismatch.
+        /// </summary>
+        public static void UpdateNowInteractive()
+        {
+            EnsureInitialised();
+            if (_local == null || _readOnly) return;
+            string architecture = UpdateInstall.ArchitectureOf(Environment.Is64BitProcess);
+            string current = CurrentVersion;
+            var thread = new Thread(new ThreadStart(delegate
+            {
+                ReleaseInfo release = null;
+                string error = null;
+                try
+                {
+                    var transport = new HttpClientTransport(TimeSpan.FromSeconds(30));
+                    HttpResponseData response = transport.Send(
+                        new HttpRequestData("GET", UpdateCheck.LatestReleaseApiUrl)
+                            .Header("Accept", "application/vnd.github+json")
+                            .Header("User-Agent", "KhaiLongNoteSync/" + current));
+                    UpdateCheckResult result = UpdateCheck.Evaluate(
+                        response.Status, response.BodyText, current, null);
+                    if (result.Code == "update-available") release = result.Release;
+                    else error = "download-failed";
+                }
+                catch (Exception ex)
+                {
+                    SpikeLog.WriteException("update_fetch_release", ex);
+                    error = "download-failed";
+                }
+                if (release == null)
+                {
+                    Post(delegate { SyncDialogs.ShowUpdateFailed(error); });
+                    return;
+                }
+                SyncDialogs.UpdateProgressDialog progress = null;
+                Post(delegate
+                {
+                    progress = new SyncDialogs.UpdateProgressDialog(
+                        release.Version, architecture);
+                    progress.Show();
+                });
+                // Give the UI thread a moment to create the dialog.
+                for (int i = 0; i < 50 && progress == null; i++) Thread.Sleep(20);
+                string stageError;
+                PendingUpdate pending = UpdateInstaller.DownloadAndStage(
+                    _pluginDir, release, architecture, progress, out stageError);
+                Post(delegate
+                {
+                    if (progress != null) progress.Dispose();
+                    if (pending == null)
+                    {
+                        SyncDialogs.ShowUpdateFailed(stageError);
+                        SyncPanel.RefreshPanel();
+                        return;
+                    }
+                    bool needsAdmin = !UpdateInstaller.TargetWritable(pending);
+                    string choice = SyncDialogs.AskApplyStagedUpdate(
+                        pending.Version, needsAdmin);
+                    pending.RestartAfter = choice == "now";
+                    string helperError;
+                    if (!UpdateInstaller.StartHelper(_pluginDir, pending, out helperError))
+                    {
+                        SyncDialogs.ShowUpdateFailed(helperError);
+                        SyncPanel.RefreshPanel();
+                        return;
+                    }
+                    _knownUpdate = null;
+                    SaveSettings();
+                    SyncPanel.RefreshPanel();
+                    if (choice == "now")
+                    {
+                        // Ask Notepad++ to close itself, the ordinary way,
+                        // so unsaved tabs go through its own session saving.
+                        try
+                        {
+                            Win32.SendMessage(NppApi.NppHandle, 0x0010,
+                                IntPtr.Zero, IntPtr.Zero);
+                        }
+                        catch (Exception ex)
+                        {
+                            SpikeLog.WriteException("update_close_npp", ex);
+                        }
+                    }
+                });
+            }));
+            thread.IsBackground = true;
+            thread.Start();
+        }
+
+        /// <summary>
+        /// A staged update from an earlier session: if the running version
+        /// has caught up, clear the state; if it is still newer, arm the
+        /// helper for this session's close, so "apply when I close it"
+        /// survives restarts in between.
+        /// </summary>
+        private static void ArmPendingUpdate()
+        {
+            try
+            {
+                PendingUpdate pending = UpdateInstaller.LoadPending(_pluginDir);
+                if (pending == null) return;
+                if (pending.Status == "applied" ||
+                    UpdateCheck.CompareVersions(pending.Version, CurrentVersion) <= 0)
+                {
+                    UpdateInstaller.ClearPending(_pluginDir);
+                    return;
+                }
+                if (!pending.IsStillPending(CurrentVersion)) return;
+                string error;
+                if (!UpdateInstaller.StartHelper(_pluginDir, pending, out error))
+                    SpikeLog.Write("update_install", "result", "helper-not-armed",
+                        "code", error ?? "unknown");
+            }
+            catch (Exception ex) { SpikeLog.WriteException("update_arm_pending", ex); }
         }
 
         private static void OpenReleasePage(string url)
@@ -1497,7 +1627,8 @@ namespace KhaiLongNoteSync.Editor
                 SaveSettings();
                 SyncPanel.RefreshPanel();
                 string choice = SyncDialogs.ShowUpdateAvailable(CurrentVersion, result.Release);
-                if (choice == "open") OpenReleasePage(result.Release.HtmlUrl);
+                if (choice == "update") UpdateNowInteractive();
+                else if (choice == "open") OpenReleasePage(result.Release.HtmlUrl);
                 else if (choice == "skip") SkipKnownUpdate();
                 else if (choice == "off")
                 {

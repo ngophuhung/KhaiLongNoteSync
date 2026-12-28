@@ -221,15 +221,23 @@ The hashes and scan links for each release live in the
 
 Releases are automatic: bumping the version in the code and pushing to `main` builds both zips first and only then creates the tag and the release, so there is never an empty release waiting for files. A push that does not bump the version releases nothing.
 
-**New versions announce themselves; they don't install themselves.** Once
-a day, after the first sync, the plugin asks GitHub's public API whether a
-newer release exists — no token, no account, and a failed or rate-limited
-check is a log line, not a dialog. When there is one, the panel shows it
-and a short dialog offers the release page, skipping that version, or
-turning the daily check off. Updating is still downloading the zip from
-the release page, checking its SHA-256 and VirusTotal link as above, and
-copying the folder over the old one. A plugin that quietly fetched code
-from the network would deserve every antivirus flag it got.
+**New versions announce themselves, and "Update now" installs them.**
+Once a day, after the first sync, the plugin asks GitHub's public API
+whether a newer release exists — no token, no account, and a failed or
+rate-limited check is a log line, not a dialog. When there is one, the
+panel and a short dialog offer **Update now**, the release page, skipping
+that version, or turning the daily check off. Update now downloads this
+project's zip for your architecture, verifies its SHA-256 against the
+digest GitHub publishes for the file and the hash in the release notes —
+a mismatch discards the download and installs nothing — stages the new
+DLL beside your settings, backs the current DLL up, and swaps it only
+after Notepad++ closes, reopening Notepad++ if you asked it to. A plugin
+folder under Program Files makes Windows ask for administrator permission
+for that swap; declining leaves the current version untouched. Installing
+by hand from the release page, checking the SHA-256 and VirusTotal link
+as above, works exactly as before. Nothing downloads or installs without
+the button: a plugin that quietly fetched code from the network would
+deserve every antivirus flag it got.
 
 Copying into Program Files needs an administrator account; running
 Notepad++ afterwards does not. The plugin never writes to its install

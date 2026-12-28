@@ -108,10 +108,13 @@ namespace KhaiLongNoteSync.Ui
 
         // ---- the update notice ------------------------------------------------
         //
-        // A notice, never an installer. The wording says what the plugin
-        // will not do — download, replace, restart — because "update
-        // available" from software that then does those things quietly is
-        // exactly the habit this plugin asks people not to trust.
+        // "Update now" exists because the author asked for it on
+        // 2026-12-28, replacing the notice-only design of 2026-12-22. The
+        // wording still says exactly what will happen: download this
+        // repository's zip, verify its SHA-256 against the published
+        // digest and release notes, stage it, and swap the DLL only after
+        // Notepad++ closes, with the old DLL backed up first. Nothing
+        // downloads or installs without the button.
 
         public static string UpdateTitle
         {
@@ -125,24 +128,42 @@ namespace KhaiLongNoteSync.Ui
             return Pick(
                 "KhaiLongNoteSync " + release.Version + " was published on " + published +
                 ". This machine is running " + currentVersion + ".\n\n" +
-                "The plugin won't download or install it for you. Open the release page, " +
-                "check the SHA-256 of the zip you download against the release notes and " +
-                "open the VirusTotal link there before installing, then copy the new " +
-                "KhaiLongNoteSync folder into Notepad++'s plugins folder as usual.\n\n" +
-                "Skipping this version silences this notice until a newer one appears. " +
-                "Turning the daily check off silences it for good; the menu can still " +
-                "check by hand whenever you like.",
+                "\"Update now\" downloads the zip for this machine from this project's " +
+                "GitHub release, checks its SHA-256 against the hash GitHub publishes " +
+                "for the file and the hash in the release notes, and stops without " +
+                "installing anything if they differ. The new DLL is staged beside your " +
+                "settings, the current DLL is backed up, and the swap happens only " +
+                "after Notepad++ closes, because the loaded DLL cannot be replaced " +
+                "while it runs. You choose whether to close and reopen Notepad++ " +
+                "straight away or let the update apply the next time you close it. " +
+                "Unsaved tabs are restored by Notepad++ as usual, and your synced " +
+                "notes are not touched.\n\n" +
+                "Opening the release page instead lets you check the SHA-256 and the " +
+                "VirusTotal link yourself and install by hand. Skipping this version " +
+                "silences this notice until a newer one appears. Turning the daily " +
+                "check off silences it for good; the menu can still check by hand " +
+                "whenever you like.",
                 "KhaiLongNoteSync " + release.Version + " đã phát hành ngày " + published +
                 ". Máy này đang chạy bản " + currentVersion + ".\n\n" +
-                "Plugin sẽ không tự tải hay tự cài bản mới cho bạn. Bạn mở trang phát hành, " +
-                "đối chiếu SHA-256 của file zip tải về với ghi chú phát hành và mở link " +
-                "VirusTotal ở đó trước khi cài, rồi chép thư mục KhaiLongNoteSync mới vào " +
-                "thư mục plugins của Notepad++ như thường lệ nhé.\n\n" +
-                "Bỏ qua phiên bản này thì thông báo im lặng tới khi có bản mới hơn. Tắt " +
-                "kiểm tra mỗi ngày thì nó im lặng hẳn; menu vẫn kiểm tra tay được bất cứ " +
-                "lúc nào bạn muốn.");
+                "Nút \"Cập nhật ngay\" sẽ tải file zip đúng máy này từ bản phát hành " +
+                "GitHub của chính dự án này, đối chiếu SHA-256 với mã GitHub công bố " +
+                "cho file và mã trong ghi chú phát hành, lệch mã là dừng, không cài " +
+                "gì cả. DLL mới được để chờ cạnh cài đặt của bạn, DLL hiện tại được " +
+                "sao lưu trước, và việc thay chỉ diễn ra sau khi Notepad++ đóng hẳn, " +
+                "vì DLL đang nạp không thay tại chỗ được. Bạn chọn đóng và mở lại " +
+                "Notepad++ ngay, hoặc để lần đóng sau mới áp dụng. Tab chưa lưu được " +
+                "Notepad++ khôi phục như thường, và ghi chú đồng bộ của bạn không bị " +
+                "đụng tới.\n\n" +
+                "Mở trang phát hành thì bạn tự đối chiếu SHA-256, link VirusTotal và " +
+                "cài tay như trước. Bỏ qua phiên bản này thì thông báo im lặng tới khi " +
+                "có bản mới hơn. Tắt kiểm tra mỗi ngày thì nó im lặng hẳn; menu vẫn " +
+                "kiểm tra tay được bất cứ lúc nào bạn muốn.");
         }
 
+        public static string ButtonUpdateNow
+        {
+            get { return Pick("Update now", "Cập nhật ngay"); }
+        }
         public static string ButtonOpenRelease
         {
             get { return Pick("Open the release page", "Mở trang phát hành"); }
@@ -162,13 +183,146 @@ namespace KhaiLongNoteSync.Ui
                 ? FormatTimeUtc(release.PublishedUtc) : NoTime;
             return Pick(
                 "A new version is out: " + release.Version + ", published " + published +
-                ". This machine runs " + currentVersion + ". The plugin won't install it " +
-                "for you — open the release page and check the SHA-256 and VirusTotal " +
-                "link in the notes before installing.",
+                ". This machine runs " + currentVersion + ". \"Update now\" downloads " +
+                "this project's zip, verifies its SHA-256, and swaps the DLL after " +
+                "Notepad++ closes; the release page shows the hash and VirusTotal " +
+                "link if you would rather check and install by hand.",
                 "Đã có bản mới: " + release.Version + ", phát hành " + published +
-                ". Máy này đang chạy bản " + currentVersion + ". Plugin sẽ không tự cài " +
-                "cho bạn đâu — bạn mở trang phát hành và đối chiếu SHA-256 cùng link " +
-                "VirusTotal trong ghi chú trước khi cài nhé.");
+                ". Máy này đang chạy bản " + currentVersion + ". Nút \"Cập nhật ngay\" " +
+                "tải zip của chính dự án này, kiểm tra SHA-256, rồi thay DLL sau khi " +
+                "Notepad++ đóng; trang phát hành có mã băm và link VirusTotal nếu " +
+                "bạn muốn tự kiểm tra và cài tay.");
+        }
+
+        public static string PanelUpdatePending(string version)
+        {
+            return Pick(
+                "Version " + version + " is downloaded, verified and staged. It will " +
+                "be installed when Notepad++ closes; your notes are not touched.",
+                "Phiên bản " + version + " đã tải xong, đã kiểm tra mã băm và đang " +
+                "chờ. Nó sẽ được cài khi Notepad++ đóng; ghi chú của bạn không bị " +
+                "đụng tới.");
+        }
+
+        public static string UpdateDownloadingTitle
+        {
+            get { return Pick("Downloading the update", "Đang tải bản cập nhật"); }
+        }
+        public static string UpdateDownloadingBody(string version, string architecture)
+        {
+            return Pick(
+                "Downloading KhaiLongNoteSync " + version + " (" + architecture +
+                ") from this project's GitHub release. The SHA-256 is checked " +
+                "before anything is staged.",
+                "Đang tải KhaiLongNoteSync " + version + " (" + architecture +
+                ") từ bản phát hành GitHub của chính dự án này. SHA-256 sẽ được " +
+                "kiểm tra trước khi bất cứ thứ gì được để chờ cài.");
+        }
+        public static string UpdateStagedTitle
+        {
+            get { return Pick("Update ready to install", "Bản cập nhật đã sẵn sàng"); }
+        }
+        public static string UpdateStagedBody(string version, bool needsAdmin)
+        {
+            string admin = needsAdmin ? Pick(
+                "\n\nThe plugin folder is not writable by this account, so Windows " +
+                "will ask for administrator permission for the small helper that " +
+                "swaps the DLL after Notepad++ closes. Declining it leaves the " +
+                "current version untouched.",
+                "\n\nThư mục plugin không ghi được bằng tài khoản này, nên Windows " +
+                "sẽ xin quyền quản trị cho tiến trình phụ nhỏ thay DLL sau khi " +
+                "Notepad++ đóng. Từ chối thì bản hiện tại giữ nguyên.") : "";
+            return Pick(
+                "Version " + version + " is downloaded and its SHA-256 matches the " +
+                "published hash. The current DLL will be backed up before it is " +
+                "replaced, and the replacement happens only after Notepad++ closes, " +
+                "because the loaded DLL cannot be swapped while it runs.\n\n" +
+                "Close Notepad++ now and reopen it with the new version, or apply " +
+                "the update the next time you close Notepad++ yourself? Unsaved " +
+                "tabs are restored by Notepad++ as usual either way, and your " +
+                "synced notes are not touched." + admin,
+                "Phiên bản " + version + " đã tải xong và SHA-256 khớp mã đã công " +
+                "bố. DLL hiện tại sẽ được sao lưu trước khi thay, và việc thay chỉ " +
+                "diễn ra sau khi Notepad++ đóng hẳn, vì DLL đang nạp không thay tại " +
+                "chỗ được.\n\n" +
+                "Đóng Notepad++ ngay và mở lại với bản mới, hay để lần sau bạn tự " +
+                "đóng Notepad++ mới áp dụng? Cách nào thì tab chưa lưu cũng được " +
+                "Notepad++ khôi phục như thường, và ghi chú đồng bộ của bạn không " +
+                "bị đụng tới." + admin);
+        }
+        public static string ButtonCloseAndReopen
+        {
+            get { return Pick("Close and reopen now", "Đóng và mở lại ngay"); }
+        }
+        public static string ButtonApplyOnNextClose
+        {
+            get { return Pick("Apply when I close it", "Để lần đóng sau mới áp dụng"); }
+        }
+
+        public static string UpdateFailedTitle
+        {
+            get { return Pick("The update was not installed", "Bản cập nhật chưa được cài"); }
+        }
+        public static string UpdateFailedBody(string code)
+        {
+            string reason;
+            switch (code)
+            {
+                case "hash-mismatch":
+                    reason = Pick(
+                        "The downloaded zip's SHA-256 does not match the published " +
+                        "hash, so it was discarded and nothing was installed. The " +
+                        "current version is untouched.",
+                        "SHA-256 của file zip tải về không khớp mã đã công bố, nên " +
+                        "nó đã bị bỏ đi và không có gì được cài cả. Bản hiện tại " +
+                        "giữ nguyên.");
+                    break;
+                case "no-asset":
+                    reason = Pick(
+                        "The release carries no zip for this machine's architecture " +
+                        "from this project's own release area, so there was nothing " +
+                        "safe to download. The release page is the way in.",
+                        "Bản phát hành không có file zip cho kiến trúc máy này từ " +
+                        "đúng khu vực phát hành của dự án, nên không có gì an toàn " +
+                        "để tải. Bạn mở trang phát hành giúp nhé.");
+                    break;
+                case "no-hash":
+                    reason = Pick(
+                        "No SHA-256 is published for that file, or the two published " +
+                        "hashes disagree, so the download cannot be verified and " +
+                        "nothing was installed.",
+                        "Không có SHA-256 nào được công bố cho file đó, hoặc hai mã " +
+                        "đã công bố không khớp nhau, nên không kiểm chứng được bản " +
+                        "tải và không có gì được cài cả.");
+                    break;
+                case "cancelled":
+                    reason = Pick(
+                        "The download was cancelled. Nothing was installed.",
+                        "Lượt tải đã bị hủy. Không có gì được cài cả.");
+                    break;
+                case "admin-declined":
+                    reason = Pick(
+                        "Administrator permission was declined, so the helper that " +
+                        "swaps the DLL in the protected plugin folder did not run. " +
+                        "The update stays staged; updating by hand from the release " +
+                        "page also works, copying the new folder over the old one " +
+                        "with Notepad++ closed.",
+                        "Quyền quản trị đã bị từ chối, nên tiến trình phụ thay DLL " +
+                        "trong thư mục plugin được bảo vệ không chạy. Bản cập nhật " +
+                        "vẫn để chờ; bạn cũng có thể cập nhật tay từ trang phát " +
+                        "hành, đóng Notepad++ rồi chép thư mục mới đè thư mục cũ.");
+                    break;
+                default:
+                    reason = Pick(
+                        "Something went wrong before the update was staged, so " +
+                        "nothing was installed and the current version is " +
+                        "untouched. The release page remains the manual way in.",
+                        "Có trục trặc trước khi bản cập nhật được để chờ cài, nên " +
+                        "không có gì được cài và bản hiện tại giữ nguyên. Trang " +
+                        "phát hành vẫn là đường cài tay.");
+                    break;
+            }
+            return reason + "\n\n" + PanelWhere;
         }
 
         public static string UpdateUpToDate(string currentVersion)

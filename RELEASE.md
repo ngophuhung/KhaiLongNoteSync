@@ -54,9 +54,13 @@ zip to VirusTotal, and record the hashes and result links below before
 announcing anything.
 
 The plugin checks GitHub once a day for a newer release and announces it
-in its panel, with a reminder to check the SHA-256 and VirusTotal link
-before installing. It never downloads or installs anything itself, which
-is why step 5 is not paperwork: the notice sends people to these notes.
+in its panel. Its "Update now" button downloads this repository's zip for
+the machine's architecture and installs it only after the zip's SHA-256
+matches both the digest GitHub publishes for the asset and the hash in
+the release notes, which is why step 5 is not paperwork: those published
+hashes are what the button verifies against. Nothing downloads or
+installs without the button, and installing by hand from the release
+page works as before.
 
 ## What the scan does and does not prove
 
@@ -83,6 +87,19 @@ If the hash differs, do not install it: you have different bytes from the
 ones that were scanned, whatever the file name says.
 
 ## Release history
+
+### 0.1.9.0 — awaiting VirusTotal scan
+
+"Update now": the new-version dialog and the panel banner gain a button
+that downloads this repository's zip for the machine's architecture,
+verifies its SHA-256 against the published asset digest and the release
+notes (a mismatch discards the download and installs nothing), stages
+the DLL beside the user's settings, backs the current DLL up, and swaps
+it only after Notepad++ closes — reopening Notepad++ when asked, or
+applying on the next close the user makes themselves. A plugin folder
+under Program Files asks for administrator permission for the swap;
+declining leaves the current version untouched. This replaces the
+notice-only design of 0.1.4.0 at the author's request on 2026-12-28.
 
 ### 0.1.8.0 — scanned 2026-12-22
 

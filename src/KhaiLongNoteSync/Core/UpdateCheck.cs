@@ -11,6 +11,8 @@ namespace KhaiLongNoteSync.Core
         public string Tag;              // as published: "v0.1.4"
         public string HtmlUrl;
         public DateTime? PublishedUtc;
+        public string Body;             // release notes; carries the published hashes
+        public List<ReleaseAsset> Assets = new List<ReleaseAsset>();
     }
 
     public sealed class UpdateCheckResult
@@ -30,12 +32,14 @@ namespace KhaiLongNoteSync.Core
     /// release the user already skipped — is decided in this file where the
     /// tests can reach it.
     ///
-    /// The check is deliberately only a notice. Nothing here downloads a
-    /// file, replaces a DLL or restarts anything: the user opens the
-    /// release page, checks the SHA-256 and the VirusTotal link in the
-    /// notes, and installs it themselves. A plugin that quietly fetched
-    /// code from the network would be indistinguishable from the thing
-    /// antivirus heuristics are trained to flag, and it would deserve it.
+    /// The check itself only notices. Downloading and installing happen
+    /// solely when the user presses "Update now", and then only the exact
+    /// asset of this repository whose SHA-256 matches the published digest
+    /// and the release notes; that machinery lives in UpdateInstall. A
+    /// plugin that quietly fetched code from the network would be
+    /// indistinguishable from the thing antivirus heuristics are trained
+    /// to flag, and it would deserve it — so nothing here, or there, ever
+    /// runs without the button.
     /// </summary>
     public static class UpdateCheck
     {
@@ -168,6 +172,8 @@ namespace KhaiLongNoteSync.Core
                 Tag = tag,
                 HtmlUrl = SafeReleaseUrl(Json.GetString(obj, "html_url")),
                 PublishedUtc = ParseTime(Json.GetString(obj, "published_at")),
+                Body = Json.GetString(obj, "body"),
+                Assets = ParseAssets(obj),
             };
             result.Release = release;
 
@@ -199,6 +205,29 @@ namespace KhaiLongNoteSync.Core
                 url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 return url;
             return ReleasesPageUrl;
+        }
+
+        private static List<ReleaseAsset> ParseAssets(Dictionary<string, object> obj)
+        {
+            var assets = new List<ReleaseAsset>();
+            object raw;
+            var list = obj != null && obj.TryGetValue("assets", out raw)
+                ? raw as List<object> : null;
+            if (list == null) return assets;
+            foreach (object item in list)
+            {
+                var entry = item as Dictionary<string, object>;
+                if (entry == null) continue;
+                assets.Add(new ReleaseAsset
+                {
+                    Name = Json.GetString(entry, "name"),
+                    DownloadUrl = Json.GetString(entry, "browser_download_url"),
+                    DigestSha256 = UpdateInstall.NormaliseHash(
+                        Json.GetString(entry, "digest")),
+                    Size = Json.GetLong(entry, "size", 0),
+                });
+            }
+            return assets;
         }
 
         private static DateTime? ParseTime(string text)
